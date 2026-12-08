@@ -12,9 +12,9 @@ on:
 permissions:
   contents: write
 
+# Each push gets its own run (a new push never cancels a run still waiting for a Mac).
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-${{ github.sha }}
 
 defaults:
   run:
@@ -69,6 +69,22 @@ jobs:
         if: always()
         shell: pwsh
         run: ./scripts/windows-gui-test.ps1 -Exe "dist/Banger Saver/Banger Saver.exe" -Fixtures gui-fixtures
+      - name: Publish Windows results (builds-windows branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p pub
+          cp -f *.log *.png pub/ 2>/dev/null || true
+          cp -f "dist/Banger Saver Windows.zip" pub/ 2>/dev/null || true
+          cd pub
+          printf 'commit: %s\nrun: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > BUILD-INFO.txt
+          git init -q -b builds-windows
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Windows results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds-windows
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -126,6 +142,22 @@ jobs:
             echo "--- assessment of a downloaded copy"; spctl --assess --type execute -vv "qtest/Banger Saver/Banger Saver.app" 2>&1 || true
             echo "--- signature"; codesign -dv --verbose=2 "qtest/Banger Saver/Banger Saver.app" 2>&1 || true
           } | tee mac-gatekeeper.log
+      - name: Publish Mac results (builds-mac branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p pub
+          cp -f *.log *.png pub/ 2>/dev/null || true
+          cp -f "dist/Banger Saver Mac.zip" pub/ 2>/dev/null || true
+          cd pub
+          printf 'commit: %s\nrun: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > BUILD-INFO.txt
+          git init -q -b builds-mac
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Mac results for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds-mac
       - uses: actions/upload-artifact@v4
         if: always()
         with:

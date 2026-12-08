@@ -1,5 +1,5 @@
 ==============================================================================
-  BANGER SAVER v1.0 for Mac  -  How to use
+  BANGER SAVER v1.1 for Mac  -  How to use
   Rescues Ableton Live projects that say:
   'The document "....als" is corrupt.'
 ==============================================================================
@@ -10,8 +10,7 @@ fix, it saves a REPAIRED COPY next to your original.
 
   >>> It NEVER changes your original file. <<<
 
-Works on macOS 11 Big Sur or newer, on Apple Silicon (M1/M2/M3/M4) and Intel
-Macs. No install needed.
+Works on macOS 12 Monterey or newer, on Apple Silicon (M1-M4) and Intel Macs.
 
 
 ------------------------------------------------------------------------------
@@ -21,127 +20,98 @@ Macs. No install needed.
 1. Double-click "Banger Saver Mac.zip" to unzip it (your browser may have
    done this already). You get a folder called "Banger Saver".
 
-2. Drag "Banger Saver.app" into your Applications folder.
-   (Important: run it from Applications, not from Downloads.)
+2. Drag "Banger Saver" (the app) into your Applications folder.
 
-3. Double-click Banger Saver in Applications. macOS will say it can't
-   be opened, or that Apple can't check it for malicious software. That's
+3. Double-click Banger Saver in Applications. macOS will say it can't be
+   opened, or that Apple can't check it for malicious software. That's
    normal for apps that aren't from the App Store or a paid Apple developer
    account. Click "Done" (or "OK").
 
 4. Open System Settings > Privacy & Security. Scroll down to the message
-   about "Banger Saver" and click "Open Anyway". Enter your Mac password
-   if asked, then click "Open Anyway" again.
+   about "Banger Saver" and click "Open Anyway". Enter your Mac password if
+   asked, then click "Open Anyway" again.
 
    On macOS 14 Sonoma or older you can do this instead: right-click
    (or Control-click) Banger Saver in Applications > Open > Open.
 
 You only have to do this once.
 
-If macOS later asks "Terminal would like to access files in your Documents
-(or Desktop, or Downloads) folder", click Allow. That lets Banger Saver
-read your project if it's saved there.
+If macOS asks "Banger Saver would like to access files in your Documents
+(or Desktop, or Downloads) folder", click Allow. That lets it read your
+project and save the repaired copy next to it.
 
 
 ------------------------------------------------------------------------------
- FIX A PROJECT  (5 steps)
+ FIX A PROJECT  (4 steps)
 ------------------------------------------------------------------------------
 
-1. Double-click  Banger Saver  (in Applications, or find it with
-   Spotlight: Cmd+Space, type "Banger").
+1. Open Banger Saver (Applications, Launchpad, or Spotlight: Cmd+Space,
+   type "Banger").
 
-2. A "Choose a File" window opens. Go to your project folder, pick the
-   .als file that Ableton says is corrupt, and click Choose.
+2. Drag the .als file that Ableton says is corrupt onto the Banger Saver
+   window. Or click "Choose File..." and pick it.
       Example:  VIBRATE Project  >  VIBRATE.als
+   You can also drop your whole project folder.
 
-3. A Terminal window opens and runs the 9 checks. You'll see each step
-   as it happens. Most projects take a few seconds. Huge projects with
-   lots of backups can take up to a minute.
+3. Watch the 9 checks tick off. Most projects take a few seconds.
 
-4. Read the RESULT box at the bottom:
+4. Read the result:
 
-     RESULT: FIXED - your banger is saved
-        A new file called  <your song>_fixed.als  is now in the same
-        folder as your original. Go to step 5.
+     "Fixed! Your banger is saved."   (green)
+        A new file called  <your song>_fixed.als  is now in the same folder
+        as your original. Click "Show Fixed File", then open it in Ableton.
+        Because it's next to your original, all your samples are found.
 
-     RESULT: NO PROBLEMS FOUND
-        Nothing was changed. The file doesn't have any of the problems
-        Banger Saver knows about. Try the newest backup it names.
+     "No problems found."              (green)
+        Nothing was changed. If Ableton still won't open it, click
+        "Show Backup" to find your newest backup.
 
-     RESULT: THE FILE ITSELF IS DAMAGED
-     RESULT: CAN'T BE REPAIRED AUTOMATICALLY
-        It will tell you exactly which backup to open instead, and when
-        the problem first started.
+     "This file is damaged."           (red)
+     "Can't repair this one automatically."   (yellow)
+        Banger Saver shows your newest clean backup ("Show Backup"). If a
+        newer backup has a problem it CAN fix, click "Fix This Backup" to
+        lose the least work.
 
-5. Open the  _fixed.als  file in Ableton. Because it's in the same
-   folder as your original, all your samples are found as normal.
-   If it opens: save it, then bounce stems and back up the project.
-   Once you're happy, you can rename it back to your normal song name.
+When the fixed file opens in Ableton: save it, then bounce stems and back up
+the project. Once you're happy, you can rename it back to your normal name.
 
-When you're done, press Return in the Terminal window. If a file was
-fixed, Finder opens with the fixed file selected. Then you can close the
-Terminal window.
+Click "Check Another File" to start again.
 
 
 ------------------------------------------------------------------------------
  SHORTCUTS
 ------------------------------------------------------------------------------
 
-* Drag and drop: drag your .als file onto the Banger Saver icon.
-
-* Whole project: drag your whole project folder (for example
-  "VIBRATE Project") onto the Banger Saver icon. It checks every .als
-  file inside that folder.
-
-* Keep it in your Dock: drag Banger Saver from Applications onto your
-  Dock. Then you can drop .als files straight onto the Dock icon.
+* Drop .als files or project folders on the Banger Saver icon in your Dock
+  (drag the app onto your Dock first) - it checks them right away.
+* Cmd+O = Choose File.   Return = the blue button.   Esc = check another.
 
 
 ------------------------------------------------------------------------------
- WHAT THE 9 STEPS DO
+ THE 9 CHECKS
  (the same steps used to hand-repair VIBRATE.als)
 ------------------------------------------------------------------------------
 
- STEP 1  Protect your original
-         The file is only read, never written to.
-
- STEP 2  Unpack test
-         .als files are compressed. This checks that the file unpacks
-         completely and isn't cut off, empty, or filled with blank data
-         from a crash during saving.
-
- STEP 3  Duplicate track / list IDs
-         Looks for two tracks (or clips, scenes, devices...) that share
-         the same ID. This is the classic "Non-unique list ids" error.
-
- STEP 4  Duplicate note IDs inside MIDI clips
-         Looks for two notes in one MIDI clip that share the same ID.
-         This was the problem in VIBRATE.als: five copies of a bass
-         pattern each had two notes using ID 15.
-
- STEP 5  Automation & modulation IDs
-         Checks that every automation ID is unique and that Live's
-         "next free ID" counter is correct.
-
- STEP 6  Track layout
-         Checks that every track has one clip slot per scene and one
-         send per return track. (Report only, never changed.)
-
- STEP 7  Your Backup folder
-         If something is wrong, it checks every backup in the project's
-         Backup folder and tells you which ones are clean, when the
-         problem started, and your newest clean backup.
-
- STEP 8  Repair
-         Gives each duplicate a fresh, unused ID, changing only those
-         few characters, and saves the result as  <song>_fixed.als.
-         Nothing is deleted. Notes, tracks, clips, devices, automation
-         and samples are all kept.
-
- STEP 9  Double-check
-         Re-reads the fixed file from disk, runs every check again, and
-         confirms that everything except the repaired IDs is
-         byte-for-byte identical to your original.
+ 1  Protect your original     The file is only read, never written to.
+ 2  Unpack test               Is the file cut off, empty, or blank from a
+                              crash during saving?
+ 3  Duplicate track & list IDs   Two tracks (or clips, scenes, devices...)
+                              with the same ID - the classic
+                              "Non-unique list ids" error.
+ 4  Duplicate note IDs        Two notes in one MIDI clip with the same ID.
+                              This was the problem in VIBRATE.als.
+ 5  Automation IDs            Every automation ID unique, and Live's
+                              "next free ID" counter correct.
+ 6  Track layout              One clip slot per scene, one send per return
+                              track. (Reported only, never changed.)
+ 7  Backup folder             Which backups are clean, when the problem
+                              started, and your newest clean backup.
+ 8  Repair                    Each duplicate gets a fresh, unused ID. Only
+                              those few characters change. Nothing is
+                              deleted.
+ 9  Double-check              Re-reads the fixed file, runs every check
+                              again, and confirms everything else is
+                              byte-for-byte identical to your original.
 
 
 ------------------------------------------------------------------------------
@@ -149,15 +119,12 @@ Terminal window.
 ------------------------------------------------------------------------------
 
  <song>_fixed.als
-     The repaired copy, saved next to the original. Only made if
-     something was fixed. If it already exists, the next one is named
-     "<song>_fixed 2.als", and so on, so a _fixed file is never
-     overwritten.
+     The repaired copy, next to the original. If it already exists, the
+     next one is "<song>_fixed 2.als", and so on. Never overwritten.
 
  Banger Saver report - <song>.txt
-     A copy of everything shown on screen. Made whenever a problem is
-     found, and replaced each time you check that song again. Handy if
-     you need to contact Ableton Support.
+     Everything Banger Saver found and did ("Open Report"). Made whenever
+     a problem is found. Handy if you contact Ableton Support.
 
 
 ------------------------------------------------------------------------------
@@ -165,15 +132,14 @@ Terminal window.
 ------------------------------------------------------------------------------
 
  CAN fix:
-   - Duplicate track IDs and other duplicate list IDs
-     ("Non-unique list ids")
+   - Duplicate track IDs and other duplicate list IDs ("Non-unique list ids")
    - Duplicate note IDs inside MIDI clips
    - Note-ID and automation-ID counters that have fallen behind
 
- CAN'T fix (it tells you which backup to use instead):
+ CAN'T fix (it points you to the right backup instead):
    - Files that are cut off, empty or zeroed out (the data is gone)
-   - Duplicate automation IDs (automation is linked to them, so a
-     guess could wreck your automation)
+   - Duplicate automation IDs (automation is linked to them, so a guess
+     could wreck your automation)
    - Corruption that isn't about IDs
 
 
@@ -181,25 +147,19 @@ Terminal window.
  IF THE FIXED FILE STILL WON'T OPEN
 ------------------------------------------------------------------------------
 
-1. Open the newest CLEAN backup named in the Banger Saver window or
-   report. It's in your project's "Backup" folder.
-
-2. Or, if Banger Saver says a newer backup has a problem it CAN fix,
-   run Banger Saver on that backup file to lose less work.
-
-3. Contact Ableton Support with:
-   - the exact error message,
-   - your original .als file, and
-   - the "Banger Saver report" text file.
+1. Open the newest clean backup Banger Saver shows ("Show Backup"). It's
+   in your project's "Backup" folder.
+2. Contact Ableton Support with the exact error message, your original
+   .als file, and the "Banger Saver report" text file.
 
 
 ------------------------------------------------------------------------------
- GOOD HABITS (so you never need this again)
+ GOOD HABITS
 ------------------------------------------------------------------------------
 
  * Bounce stems of anything important.
- * Back up your project folders regularly (Time Machine, an external
-   drive or the cloud).
+ * Back up your project folders regularly (Time Machine, an external drive
+   or the cloud).
  * Don't delete the Backup folder inside your projects. Live keeps your
    last 10 saves there, and it's what saved VIBRATE.
 
@@ -210,16 +170,7 @@ Terminal window.
 
  Does it change my original file?   No. Never.
  Does Ableton need to be closed?    No.
- Why does a Terminal window open?   That's where Banger Saver shows its
-                                    step-by-step checks and the result.
- Which Live versions?               Any version for track/list IDs.
-                                    Note-ID checks apply to Live 11
-                                    and 12 (older versions don't have
-                                    note IDs).
- Windows?                           Use the Windows version (Banger
-                                    Saver.exe). Both work the same way.
+ Which Live versions?               Any version for track/list IDs. Note-ID
+                                    checks apply to Live 11 and 12.
+ Windows?                           Use "Banger Saver Windows.zip".
  Bar numbers in the results?        They assume 4/4 time.
- Is it safe to run on a healthy
- file?                              Yes. It only reads it, says
-                                    "NO PROBLEMS FOUND", and changes
-                                    nothing.
