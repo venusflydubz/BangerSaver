@@ -5,8 +5,9 @@
 #  2. Double-click the app -> it waits on the "Choose a File" window.
 # Usage: scripts/mac-app-test.sh <Banger Saver.app> <fixtures folder>
 set -u
-APP="$1"
-FIX="$2"
+# "open -a" needs full paths.
+APP="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+FIX="$(cd "$2" && pwd)"
 fail=0
 pass() { echo "PASS: $1"; }
 bad()  { echo "FAIL: $1"; fail=1; }
