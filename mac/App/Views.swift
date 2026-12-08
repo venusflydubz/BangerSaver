@@ -35,8 +35,7 @@ enum Palette {
 
 func statusColor(_ s: String) -> Color {
     switch s {
-    case "ok", "fixed_step": return Palette.green
-    case "fixed", "healthy": return Palette.green
+    case "ok", "fixed", "healthy", "success": return Palette.green
     case "partial", "unfixable", "note", "found": return Palette.amber
     case "skip": return Palette.grey
     default: return Palette.red
@@ -196,7 +195,7 @@ struct StatusGlyph: Shape {
 
 func glyphKind(_ status: String) -> String {
     switch status {
-    case "ok", "fixed", "healthy": return "check"
+    case "ok", "fixed", "healthy", "success": return "check"
     case "note", "found", "partial", "unfixable": return "bang"
     case "skip": return "dash"
     default: return "cross"
@@ -239,7 +238,7 @@ struct StatusIcon: View {
 
     private var badge: some View {
         let col = status == "fixed" ? Palette.ice : statusColor(status)
-        let solid = status == "fixed"
+        let solid = status == "fixed" || status == "success"
         return ZStack {
             if solid {
                 Circle().fill(col)
@@ -481,7 +480,11 @@ struct ResultView: View {
             stepGrid.padding(.top, 14)
             details.padding(.top, 10)
             Spacer(minLength: 0)
-            backupCard
+            if r.status == "fixed" || r.status == "partial" {
+                tipCard
+            } else {
+                backupCard
+            }
             buttons.padding(.top, 14).padding(.bottom, 20)
         }
         .frame(width: 880, height: 600)
@@ -491,7 +494,7 @@ struct ResultView: View {
         HStack(alignment: .top, spacing: 22) {
             ZStack {
                 Circle().fill(statusColor(r.status).opacity(0.22)).frame(width: 96, height: 96).blur(radius: 16)
-                StatusIcon(status: r.status == "fixed" ? "healthy" : r.status, size: 60)
+                StatusIcon(status: (r.status == "fixed" || r.status == "healthy") ? "success" : r.status, size: 60)
             }
             .frame(width: 64, height: 64)
             .padding(.top, 6)
@@ -522,7 +525,7 @@ struct ResultView: View {
                 HStack(spacing: 0) {
                     ForEach(1..<4) { col in
                         let n = row * 3 + col
-                        let st = ["pending", "running", ""].contains(m.steps[n].status) ? "ok" : m.steps[n].status
+                        let st = overviewStatus(n, r.status, m.steps[n].status)
                         HStack(spacing: 8) {
                             StatusIcon(status: st, size: 16)
                             Text(stepNames[n]).font(.system(size: 12.5)).foregroundColor(Palette.text2)
@@ -564,6 +567,21 @@ struct ResultView: View {
             }
         }
         .frame(width: 786, alignment: .leading)
+    }
+
+    private var tipCard: some View {
+        let name = ((r.fixedPath ?? "") as NSString).lastPathComponent
+        return HStack(spacing: 14) {
+            RoundedRectangle(cornerRadius: 2).fill(Palette.ice).frame(width: 4, height: 40)
+            Text("Next: open \(name) in Ableton \u{2013} it\u{2019}s in the same folder as your original, so all your samples are found. If it opens, save it and back up the project.")
+                .font(.system(size: 13))
+                .foregroundColor(Palette.text2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 14)
+        .frame(width: 800, height: 58)
+        .background(PanelBG())
     }
 
     @ViewBuilder private var backupCard: some View {
@@ -619,11 +637,9 @@ struct ResultListView: View {
 
     private var summary: String {
         let order = ["fixed", "partial", "healthy", "damaged", "unfixable", "notals", "error"]
-        let label = ["fixed": "fixed", "partial": "partly fixed", "healthy": "OK", "damaged": "damaged",
-                     "unfixable": "can't fix", "notals": "not Live Sets", "error": "errors"]
         return order.compactMap { k -> String? in
             let c = m.results.filter { $0.status == k }.count
-            return c > 0 ? "\(c) \(label[k] ?? k)" : nil
+            return c > 0 ? countLabel(k, c) : nil
         }.joined(separator: "  \u{00B7}  ")
     }
 
@@ -641,7 +657,7 @@ struct ResultListView: View {
                         StatusIcon(status: r.status, size: 22)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(r.name).font(.system(size: 14.5, weight: .semibold)).foregroundColor(Palette.text).lineLimit(1)
-                            Text(r.headline).font(.system(size: 12.5)).foregroundColor(statusColor(r.status))
+                            Text(rowLine(r)).font(.system(size: 12.5)).foregroundColor(statusColor(r.status))
                         }
                         Spacer()
                         if r.fixedPath != nil {
@@ -674,5 +690,37 @@ struct ResultListView: View {
         }
         .padding(.horizontal, 40)
         .frame(width: 880, height: 600, alignment: .leading)
+    }
+}
+
+// The icon a step gets on the result screen. On a successful repair, the steps
+// that found the problem show as repaired; notes like "no backups" stay neutral.
+func overviewStatus(_ step: Int, _ fileStatus: String, _ stepStatus: String) -> String {
+    var st = stepStatus
+    if st == "pending" || st == "running" || st.isEmpty { st = "ok" }
+    if fileStatus == "fixed" || fileStatus == "partial" || fileStatus == "healthy" {
+        if (3...5).contains(step) && (st == "found" || st == "note") && !(fileStatus == "partial" && step == 5) {
+            return "fixed"
+        }
+        if step == 7 && st == "note" { return "skip" }
+    }
+    return st
+}
+
+func rowLine(_ r: FileResult) -> String {
+    if r.status == "fixed", let f = r.fixedPath {
+        return "Fixed! Saved as " + (f as NSString).lastPathComponent
+    }
+    return r.headline
+}
+
+func countLabel(_ status: String, _ n: Int) -> String {
+    switch status {
+    case "partial": return "\(n) partly fixed"
+    case "healthy": return "\(n) OK"
+    case "unfixable": return "\(n) can't be fixed"
+    case "notals": return n == 1 ? "1 not a Live Set" : "\(n) not Live Sets"
+    case "error": return n == 1 ? "1 error" : "\(n) errors"
+    default: return "\(n) \(status)"
     }
 }

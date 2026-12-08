@@ -760,7 +760,7 @@ func (a *guiApp) btn(c *canvas, id, label, style string, x, y, w, h float32) {
 
 // statusIcon draws a round status badge with a check, !, x, dash or spinner.
 func statusIcon(c *canvas, cx, cy, r float32, status string, spin float32) {
-	col := map[string]uint32{"ok": colGreen, "fixed": colIce, "note": colAmber, "found": colAmber, "bad": colRed,
+	col := map[string]uint32{"ok": colGreen, "fixed": colIce, "success": colGreen, "note": colAmber, "found": colAmber, "bad": colRed,
 		"skip": colGrey, "healthy": colGreen, "partial": colAmber, "unfixable": colAmber, "damaged": colRed,
 		"notals": colRed, "error": colRed}[status]
 	switch status {
@@ -778,7 +778,7 @@ func statusIcon(c *canvas, cx, cy, r float32, status string, spin float32) {
 		delPen(p)
 		return
 	}
-	solidBadge := status == "fixed"
+	solidBadge := status == "fixed" || status == "success"
 	if solidBadge {
 		b := solid(col)
 		c.fillCircle(cx, cy, r, b)
@@ -798,7 +798,7 @@ func statusIcon(c *canvas, cx, cy, r float32, status string, spin float32) {
 	p := pen(ink, math32max(1.6, r*0.16))
 	defer delPen(p)
 	switch status {
-	case "ok", "fixed", "healthy":
+	case "ok", "fixed", "healthy", "success":
 		c.lines([]pointF{{cx - r*0.42, cy + r*0.02}, {cx - r*0.12, cy + r*0.32}, {cx + r*0.44, cy - r*0.32}}, p)
 	case "note", "found", "partial", "unfixable":
 		c.line(cx, cy-r*0.42, cx, cy+r*0.10, p)
@@ -969,29 +969,35 @@ func statusColor(status string) uint32 {
 func (a *guiApp) drawResult(c *canvas, r fileResult) {
 	a.header(c)
 
-	// Status card
-	a.panel(c, 40, 96, winW-80, 150)
+	// Status card, sized to the summary text
+	_, sumH := c.measure(r.Summary, a.fBody, winW-210)
+	cardH := float32(52) + sumH + 34
+	if cardH < 120 {
+		cardH = 120
+	}
+	a.panel(c, 40, 96, winW-80, cardH)
 	sc := statusColor(r.Status)
-	c.glow(98, 150, 70, 60, sc&0x00FFFFFF|0x33000000)
-	statusIcon(c, 98, 150, 30, r.Status, 0)
-	c.text(r.Headline, a.fTitle, sc, 150, 110, winW-210, 36, textOpts{})
-	c.text(r.Summary, a.fBody, colText2, 150, 148, winW-210, 92, textOpts{wrap: true})
-	c.text(r.Name, a.fSmall, colText3, 150, 222, winW-210, 18, textOpts{})
+	badge := r.Status
+	if badge == "fixed" || badge == "healthy" {
+		badge = "success"
+	}
+	c.glow(98, 96+cardH/2, 70, 60, sc&0x00FFFFFF|0x33000000)
+	statusIcon(c, 98, 96+cardH/2, 30, badge, 0)
+	c.text(r.Headline, a.fTitle, sc, 150, 108, winW-210, 36, textOpts{})
+	c.text(r.Summary, a.fBody, colText2, 150, 146, winW-210, sumH+4, textOpts{wrap: true})
+	c.text(r.Name, a.fSmall, colText3, 150, 146+sumH+8, winW-210, 18, textOpts{})
 
 	// Step overview (3 x 3)
+	gy := 96 + cardH + 16
 	for n := 1; n <= 9; n++ {
 		col, row := float32((n-1)%3), float32((n-1)/3)
 		x := 52 + col*262
-		y := 262 + row*28
-		st := a.steps[n].status
-		if st == "pending" || st == "running" || st == "" {
-			st = "ok"
-		}
-		statusIcon(c, x+8, y+10, 8, st, 0)
+		y := gy + row*27
+		statusIcon(c, x+8, y+10, 8, overviewStatus(n, r.Status, a.steps[n].status), 0)
 		c.text(stepNames[n], a.fSmall, colText2, x+24, y+1, 230, 20, textOpts{})
 	}
 
-	// Details: what was found / changed / notes
+	// What was changed / found
 	var lines []string
 	switch {
 	case len(r.Changes) > 0:
@@ -1000,7 +1006,7 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 		lines = r.Found
 	}
 	lines = append(lines, r.Notes...)
-	dy := float32(354)
+	dy := gy + 3*27 + 12
 	if len(lines) > 0 {
 		title := "What Banger Saver changed"
 		if len(r.Changes) == 0 {
@@ -1021,34 +1027,40 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 			shown++
 		}
 		if more := len(lines) - shown; more > 0 {
-			c.text(fmt.Sprintf("…and %d more – see the report.", more), a.fSmall, colText3, 68, dy, 400, 20, textOpts{})
-			dy += 21
+			c.text(fmt.Sprintf("\u2026and %d more \u2013 see the report.", more), a.fSmall, colText3, 68, dy, 400, 20, textOpts{})
 		}
 	}
 
-	// Backup card
-	bTitle, bName, bID, bLabel := "", "", "", ""
+	// Bottom: a next-step tip (fixed) or the most useful backup (everything else)
+	btnY := float32(winH - 64)
+	cardY := btnY - 16 - 56
 	switch {
-	case (r.Status == "damaged" || r.Status == "unfixable") && r.FixableBackup != "":
-		bTitle, bName, bID, bLabel = "Newer backup Banger Saver can fix", r.FixableBackup+"  ·  saved "+r.FixableBackupSaved, "fixbackup", "Fix This Backup"
-	case r.CleanBackup != "" && r.Status != "healthy":
-		bTitle, bName, bID, bLabel = "Your newest clean backup", r.CleanBackup+"  ·  saved "+r.CleanBackupSaved, "showclean", "Show Backup"
-	case r.Status == "healthy" && r.NewestBackup != "":
-		bTitle, bName, bID, bLabel = "If Ableton still refuses it, try your newest backup", r.NewestBackup, "shownewest", "Show Backup"
-	}
-	if bID != "" {
-		by := float32(452)
-		if dy+8 > by {
-			by = dy + 8
+	case r.Status == "fixed" || r.Status == "partial":
+		a.panel(c, 40, cardY, winW-80, 56)
+		accent := solid(colIce)
+		c.fillRound(40, cardY, 4, 56, 2, accent)
+		delBrush(accent)
+		tip := "Next: open " + filepath.Base(r.FixedPath) + " in Ableton \u2013 it\u2019s in the same folder as your original, so all your samples are found. If it opens, save it and back up the project."
+		c.text(tip, a.fSmall, colText2, 60, cardY+9, winW-130, 40, textOpts{wrap: true})
+	default:
+		bTitle, bName, bID, bLabel := "", "", "", ""
+		switch {
+		case (r.Status == "damaged" || r.Status == "unfixable") && r.FixableBackup != "":
+			bTitle, bName, bID, bLabel = "Newer backup Banger Saver can fix", r.FixableBackup+"  \u00b7  saved "+r.FixableBackupSaved, "fixbackup", "Fix This Backup"
+		case r.CleanBackup != "" && r.Status != "healthy":
+			bTitle, bName, bID, bLabel = "Your newest clean backup", r.CleanBackup+"  \u00b7  saved "+r.CleanBackupSaved, "showclean", "Show Backup"
+		case r.Status == "healthy" && r.NewestBackup != "":
+			bTitle, bName, bID, bLabel = "If Ableton still refuses it, try your newest backup", r.NewestBackup, "shownewest", "Show Backup"
 		}
-		a.panel(c, 40, by, winW-80, 56)
-		c.text(bTitle, a.fSmallB, colText, 60, by+9, 560, 20, textOpts{})
-		c.text(bName, a.fSmall, colText2, 60, by+29, 560, 20, textOpts{})
-		a.btn(c, bID, bLabel, "secondary", winW-60-150, by+10, 150, 36)
+		if bID != "" {
+			a.panel(c, 40, cardY, winW-80, 56)
+			c.text(bTitle, a.fSmallB, colText, 60, cardY+9, 560, 20, textOpts{})
+			c.text(bName, a.fSmall, colText2, 60, cardY+29, 560, 20, textOpts{})
+			a.btn(c, bID, bLabel, "secondary", winW-60-150, cardY+10, 150, 36)
+		}
 	}
 
 	// Buttons
-	y := float32(winH - 64)
 	type bdef struct{ id, label string }
 	var bs []bdef
 	switch r.Status {
@@ -1069,14 +1081,41 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 	}
 	x := float32(40)
 	for i, b := range bs {
-		w := float32(178)
 		style := "secondary"
-		if i == 0 && (r.Status == "fixed" || r.Status == "partial" || bID == "") {
+		if i == 0 {
 			style = "primary"
 		}
-		a.btn(c, b.id, b.label, style, x, y, w, 42)
-		x += w + 12
+		a.btn(c, b.id, b.label, style, x, btnY, 178, 42)
+		x += 178 + 12
 	}
+}
+
+// overviewStatus is the icon a step gets on the result screen. On a
+// successful repair, the steps that found the problem show as repaired,
+// and informational notes (e.g. "no backups") stay neutral.
+func overviewStatus(step int, fileStatus, stepStatus string) string {
+	if stepStatus == "pending" || stepStatus == "running" || stepStatus == "" {
+		stepStatus = "ok"
+	}
+	if fileStatus == "fixed" || fileStatus == "partial" || fileStatus == "healthy" {
+		switch {
+		case step >= 3 && step <= 5 && (stepStatus == "found" || stepStatus == "note"):
+			if fileStatus != "partial" || step != 5 {
+				return "fixed"
+			}
+		case step == 7 && stepStatus == "note":
+			return "skip"
+		}
+	}
+	return stepStatus
+}
+
+// rowLine is the second line of a row in the results list.
+func rowLine(r fileResult) string {
+	if r.Status == "fixed" && r.FixedPath != "" {
+		return "Fixed! Saved as " + filepath.Base(r.FixedPath)
+	}
+	return r.Headline
 }
 
 func (a *guiApp) drawResultList(c *canvas) {
@@ -1089,9 +1128,7 @@ func (a *guiApp) drawResultList(c *canvas) {
 	var parts []string
 	for _, k := range []string{"fixed", "partial", "healthy", "damaged", "unfixable", "notals", "error"} {
 		if counts[k] > 0 {
-			label := map[string]string{"fixed": "fixed", "partial": "partly fixed", "healthy": "OK", "damaged": "damaged",
-				"unfixable": "can't fix", "notals": "not Live Sets", "error": "errors"}[k]
-			parts = append(parts, fmt.Sprintf("%d %s", counts[k], label))
+			parts = append(parts, countLabel(k, counts[k]))
 		}
 	}
 	c.text(strings.Join(parts, "  ·  "), a.fBody, colText2, 40, 138, winW-80, 22, textOpts{})
@@ -1112,7 +1149,7 @@ func (a *guiApp) drawResultList(c *canvas) {
 		}
 		statusIcon(c, 70, y+23, 11, r.Status, 0)
 		c.text(r.Name, a.fBodyB, colText, 92, y+5, 380, 20, textOpts{})
-		c.text(r.Headline, a.fSmall, statusColor(r.Status), 92, y+25, 380, 18, textOpts{})
+		c.text(rowLine(r), a.fSmall, statusColor(r.Status), 92, y+25, 380, 18, textOpts{})
 		label := ""
 		switch {
 		case r.FixedPath != "":
@@ -1126,4 +1163,21 @@ func (a *guiApp) drawResultList(c *canvas) {
 	}
 	a.btn(c, "again", "Check Another", "primary", 40, winH-64, 178, 42)
 	a.btn(c, "openfolder", "Open Folder", "secondary", 230, winH-64, 178, 42)
+}
+
+// countLabel describes how many files ended up in one state, e.g. "2 fixed".
+func countLabel(status string, n int) string {
+	switch status {
+	case "partial":
+		return fmt.Sprintf("%d partly fixed", n)
+	case "healthy":
+		return fmt.Sprintf("%d OK", n)
+	case "unfixable":
+		return fmt.Sprintf("%d can't be fixed", n)
+	case "notals":
+		return plural(n, "not a Live Set", "not Live Sets")
+	case "error":
+		return plural(n, "error", "errors")
+	}
+	return fmt.Sprintf("%d %s", n, status)
 }
