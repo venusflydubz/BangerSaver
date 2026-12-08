@@ -1,0 +1,10 @@
+/dist/
+/build/
+/fixtures/
+/unzipped/
+/qtest/
+*.log
+*.png
+!res/*.png
+/banger-saver
+/Banger Saver.exe

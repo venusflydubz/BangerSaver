@@ -1,0 +1,161 @@
+name: Build and test
+
+# Every push to main: unit tests on Linux, Windows and Mac; builds
+# "Banger Saver Windows.zip" and "Banger Saver Mac.zip"; runs both for real on
+# GitHub's Windows and Mac machines; publishes everything to the "builds" branch.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  unit-tests:
+    name: Unit tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -v ./... 2>&1 | tee unit-tests-${{ runner.os }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-tests-${{ runner.os }}
+          path: unit-tests-${{ runner.os }}.log
+
+  windows:
+    name: Windows build + live test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Build Banger Saver.exe
+        run: |
+          mkdir -p "dist/Banger Saver"
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "dist/Banger Saver/Banger Saver.exe" .
+          cp "docs/HOW TO USE Banger Saver.txt" "dist/Banger Saver/"
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path "dist/Banger Saver" -DestinationPath "dist/Banger Saver Windows.zip"
+      - name: Make test projects
+        run: go run ./cmd/mkfixtures fixtures
+      - name: Smoke test (files passed in, like drag-and-drop)
+        run: scripts/smoke.sh "dist/Banger Saver/Banger Saver.exe" fixtures 2>&1 | tee windows-smoke.log
+      - name: Live test (double-click opens the picker; real console run)
+        if: always()
+        shell: pwsh
+        run: ./scripts/windows-gui-test.ps1 -Exe "dist/Banger Saver/Banger Saver.exe" -Fixtures fixtures
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows
+          path: |
+            dist/Banger Saver Windows.zip
+            *.log
+            *.png
+
+  mac:
+    name: Mac build + live test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Build the checker (Apple Silicon + Intel in one file)
+        run: |
+          mkdir -p build
+          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o build/bs-arm64 .
+          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o build/bs-amd64 .
+          lipo -create -output build/banger-saver build/bs-arm64 build/bs-amd64
+          codesign --force --sign - build/banger-saver
+          lipo -info build/banger-saver
+      - name: Build Banger Saver.app
+        run: |
+          mkdir -p "dist/Banger Saver"
+          mac/build-app.sh build/banger-saver "dist/Banger Saver/Banger Saver.app"
+          cp "docs/HOW TO USE Banger Saver Mac.txt" "dist/Banger Saver/"
+          plutil -p "dist/Banger Saver/Banger Saver.app/Contents/Info.plist"
+      - name: Zip
+        run: cd dist && ditto -c -k --sequesterRsrc --keepParent "Banger Saver" "Banger Saver Mac.zip"
+      - name: Make test projects
+        run: go run ./cmd/mkfixtures fixtures
+      - name: Smoke test (checker)
+        run: scripts/smoke.sh build/banger-saver fixtures 2>&1 | tee mac-smoke.log
+      - name: Live test (the app straight out of the zip)
+        if: always()
+        run: |
+          rm -rf unzipped && mkdir unzipped
+          ditto -x -k "dist/Banger Saver Mac.zip" unzipped
+          scripts/mac-app-test.sh "unzipped/Banger Saver/Banger Saver.app" fixtures 2>&1 | tee mac-app.log
+      - name: Gatekeeper report (what a downloaded copy sees)
+        if: always()
+        run: |
+          {
+            sw_vers
+            echo "--- spctl status"; spctl --status 2>&1 || true
+            rm -rf qtest && mkdir qtest && ditto -x -k "dist/Banger Saver Mac.zip" qtest
+            xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "qtest/Banger Saver/Banger Saver.app"
+            echo "--- assessment of a downloaded copy"; spctl --assess --type execute -vv "qtest/Banger Saver/Banger Saver.app" 2>&1 || true
+            echo "--- signature"; codesign -dv --verbose=2 "qtest/Banger Saver/Banger Saver.app" 2>&1 || true
+          } | tee mac-gatekeeper.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac
+          path: |
+            dist/Banger Saver Mac.zip
+            *.log
+            *.png
+
+  publish:
+    name: Publish to the builds branch
+    needs: [unit-tests, windows, mac]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+      - name: Push builds branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd out
+          {
+            echo "Banger Saver build"
+            echo "commit:     $GITHUB_SHA"
+            echo "run:        $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "unit tests: ${{ needs.unit-tests.result }}"
+            echo "windows:    ${{ needs.windows.result }}"
+            echo "mac:        ${{ needs.mac.result }}"
+          } > BUILD-INFO.txt
+          cat BUILD-INFO.txt
+          git init -q -b builds
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Builds for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" builds
