@@ -54,19 +54,21 @@ jobs:
       - name: Build Banger Saver.exe
         run: |
           mkdir -p "dist/Banger Saver"
-          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o "dist/Banger Saver/Banger Saver.exe" .
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o "dist/Banger Saver/Banger Saver.exe" .
           cp "docs/HOW TO USE Banger Saver.txt" "dist/Banger Saver/"
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path "dist/Banger Saver" -DestinationPath "dist/Banger Saver Windows.zip"
       - name: Make test projects
-        run: go run ./cmd/mkfixtures fixtures
-      - name: Smoke test (files passed in, like drag-and-drop)
+        run: |
+          go run ./cmd/mkfixtures fixtures
+          go run ./cmd/mkfixtures gui-fixtures
+      - name: Smoke test (console mode, every kind of fault)
         run: scripts/smoke.sh "dist/Banger Saver/Banger Saver.exe" fixtures 2>&1 | tee windows-smoke.log
-      - name: Live test (double-click opens the picker; real console run)
+      - name: Window test (every screen, with screenshots)
         if: always()
         shell: pwsh
-        run: ./scripts/windows-gui-test.ps1 -Exe "dist/Banger Saver/Banger Saver.exe" -Fixtures fixtures
+        run: ./scripts/windows-gui-test.ps1 -Exe "dist/Banger Saver/Banger Saver.exe" -Fixtures gui-fixtures
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,13 +80,14 @@ jobs:
 
   mac:
     name: Mac build + live test
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Build the checker (Apple Silicon + Intel in one file)
+      - name: Build the checker engine (Apple Silicon + Intel in one file)
         run: |
           mkdir -p build
           CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o build/bs-arm64 .
@@ -101,15 +104,17 @@ jobs:
       - name: Zip
         run: cd dist && ditto -c -k --sequesterRsrc --keepParent "Banger Saver" "Banger Saver Mac.zip"
       - name: Make test projects
-        run: go run ./cmd/mkfixtures fixtures
-      - name: Smoke test (checker)
+        run: |
+          go run ./cmd/mkfixtures fixtures
+          go run ./cmd/mkfixtures gui-fixtures
+      - name: Smoke test (engine, every kind of fault)
         run: scripts/smoke.sh build/banger-saver fixtures 2>&1 | tee mac-smoke.log
-      - name: Live test (the app straight out of the zip)
+      - name: App test (straight out of the zip, every screen with screenshots)
         if: always()
         run: |
           rm -rf unzipped && mkdir unzipped
           ditto -x -k "dist/Banger Saver Mac.zip" unzipped
-          scripts/mac-app-test.sh "unzipped/Banger Saver/Banger Saver.app" fixtures 2>&1 | tee mac-app.log
+          scripts/mac-app-test.sh "unzipped/Banger Saver/Banger Saver.app" gui-fixtures 2>&1 | tee mac-app.log
       - name: Gatekeeper report (what a downloaded copy sees)
         if: always()
         run: |

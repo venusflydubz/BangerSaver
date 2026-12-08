@@ -11,10 +11,16 @@ import (
 )
 
 // Text and abilities that differ between Windows and Mac.
+// On the Mac the app window is the Swift app (mac/BangerSaver); this Go
+// program is its engine (--json) and also works on its own in Terminal.
 const (
 	dropTarget = "the Banger Saver app"
 	canReveal  = true
+	hasGUI     = false
 )
+
+func attachConsole()         {}
+func guiMain(paths []string) { cliMain(paths, true) }
 
 // Sets the Terminal window title, widens the window so the report reads
 // cleanly, and turns on colours when we're running in a real terminal.
@@ -29,7 +35,7 @@ func setupConsole() bool {
 }
 
 // Shows the standard Mac "Choose a File" dialog. Returns nil, nil if cancelled.
-func pickFiles() ([]string, error) {
+func pickFiles(owner uintptr) ([]string, error) {
 	lines := []string{
 		`set picked to choose file with prompt "Banger Saver - pick the Ableton Live Set (.als) that won't open" with multiple selections allowed`,
 		`set out to ""`,

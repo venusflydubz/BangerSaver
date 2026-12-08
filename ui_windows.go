@@ -3,7 +3,9 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"os"
 	"os/exec"
 	"runtime"
 	"syscall"
@@ -21,6 +23,8 @@ var (
 	procGetOpenFileNameW     = comdlg32.NewProc("GetOpenFileNameW")
 	procCommDlgExtendedError = comdlg32.NewProc("CommDlgExtendedError")
 	procCoInitializeEx       = ole32.NewProc("CoInitializeEx")
+	procAttachConsole        = kernel32.NewProc("AttachConsole")
+	procAllocConsole         = kernel32.NewProc("AllocConsole")
 )
 
 func init() { runtime.LockOSThread() }
@@ -95,12 +99,15 @@ const (
 )
 
 // Shows the standard Windows "Open" dialog. Returns nil, nil if cancelled.
-func pickFiles() ([]string, error) {
+func pickFiles(owner uintptr) ([]string, error) {
 	procCoInitializeEx.Call(0, 2) // COINIT_APARTMENTTHREADED
 	buf := make([]uint16, 1<<16)
 	filter := utf16.Encode([]rune("Ableton Live Set (*.als)\x00*.als\x00All files (*.*)\x00*.*\x00\x00"))
 	title, _ := syscall.UTF16PtrFromString("Banger Saver - pick the Ableton Live Set (.als) that won't open")
-	hwnd, _, _ := procGetConsoleWindow.Call()
+	hwnd := owner
+	if hwnd == 0 {
+		hwnd, _, _ = procGetConsoleWindow.Call()
+	}
 
 	var ofn openFileNameW
 	ofn.lStructSize = uint32(unsafe.Sizeof(ofn))
@@ -154,7 +161,27 @@ func pickFiles() ([]string, error) {
 const (
 	dropTarget = "Banger Saver.exe"
 	canReveal  = true
+	hasGUI     = true // double-clicking opens the app window (gui_windows.go)
 )
+
+// attachConsole gives console mode (--cli) somewhere to print. The .exe is a
+// windowed app, so it has no console of its own: use the one it was started
+// from, or open a new one. Redirected output (tests, pipes) is left alone.
+func attachConsole() {
+	if h, err := syscall.GetStdHandle(syscall.STD_OUTPUT_HANDLE); err == nil && h != 0 && h != syscall.InvalidHandle {
+		return
+	}
+	if r, _, _ := procAttachConsole.Call(uintptr(^uint32(0))); r == 0 {
+		procAllocConsole.Call()
+	}
+	if f, err := os.OpenFile("CONOUT$", os.O_RDWR, 0); err == nil {
+		os.Stdout, os.Stderr = f, f
+	}
+	if f, err := os.OpenFile("CONIN$", os.O_RDWR, 0); err == nil {
+		os.Stdin = f
+		stdin = bufio.NewReader(f)
+	}
+}
 
 // Opens File Explorer with the file selected.
 func revealFile(path string) {

@@ -199,7 +199,7 @@ func TestBrokenFolder(t *testing.T) {
 		"Zeros.als": "damaged", "Not Ableton.als": "notals",
 	}
 	o := &out{}
-	files := expandInputs(o, []string{filepath.Join(dir, "Broken")})
+	files, _ := expandInputs(o, []string{filepath.Join(dir, "Broken")})
 	if len(files) != len(want) {
 		t.Fatalf("found %d files", len(files))
 	}
