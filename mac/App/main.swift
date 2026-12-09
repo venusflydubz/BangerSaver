@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.titleVisibility = .hidden
         window.isMovableByWindowBackground = true
         window.appearance = NSAppearance(named: .darkAqua)
-        window.backgroundColor = NSColor(srgbRed: 0.027, green: 0.039, blue: 0.071, alpha: 1)
+        window.backgroundColor = NSColor(srgbRed: 0.059, green: 0.067, blue: 0.082, alpha: 1) // #0F1115 matte black
         window.contentView = NSHostingView(rootView: ContentView().environmentObject(Model.shared))
         window.center()
         window.makeKeyAndOrderFront(nil)

@@ -94,24 +94,25 @@ const (
 // Logical canvas size (96 dpi). Everything is laid out in these units.
 const winW, winH = 880, 600
 
-// Colours (ARGB)
+// Colours (ARGB) - taken straight from the BANGER SAVER logo, used flat (matte):
+// the logo's black outline, its chrome scale (gunmetal -> steel -> blue-grey ->
+// silver -> light chrome) and its ice blue. Amber/red only for problems.
 const (
-	colBgTop     = 0xFF070A12
-	colBgBottom  = 0xFF0C1526
-	colPanel     = 0xFF0E1726
-	colPanelHi   = 0xFF132036
-	colBorder    = 0xFF1F2E46
-	colText      = 0xFFEAF0F7
-	colText2     = 0xFFA3B1C4
-	colText3     = 0xFF66758C
-	colIce       = 0xFF4DB8FF
-	colIceLight  = 0xFF9AD8FF
-	colIceDeep   = 0xFF1E7FD8
-	colGreen     = 0xFF38D68E
-	colAmber     = 0xFFF6BA45
-	colRed       = 0xFFFF6464
-	colGrey      = 0xFF4A586E
-	colNavyInk   = 0xFF04101E
+	colBg        = 0xFF0F1115 // matte black (logo outline, lifted)
+	colSurface   = 0xFF181B21 // panels
+	colSurface2  = 0xFF20242B // secondary buttons, active row
+	colSurface3  = 0xFF292E36 // hover
+	colOutline   = 0xFF08090C // logo outline black
+	colGunmetal  = 0xFF36383D // logo chrome, darkest
+	colSteel     = 0xFF586172 // logo chrome
+	colBlueGrey  = 0xFF909FB4 // logo chrome
+	colSilver    = 0xFFC7CAD0 // logo chrome
+	colChrome    = 0xFFE6EAF0 // logo chrome, lightest
+	colIce       = 0xFF20A0F0 // logo ice blue
+	colIceHover  = 0xFF3DB2F5
+	colIceDown   = 0xFF1588D0
+	colAmber     = 0xFFE3A83E
+	colRed       = 0xFFE05A50
 	phaseHome    = 0
 	phaseRunning = 1
 	phaseResult  = 2
@@ -291,9 +292,9 @@ func (a *guiApp) darkTitleBar() {
 	if r, _, _ := pDwmSetWindowAttribute.Call(a.hwnd, 20, uintptr(unsafe.Pointer(&on)), 4); r != 0 {
 		pDwmSetWindowAttribute.Call(a.hwnd, 19, uintptr(unsafe.Pointer(&on)), 4)
 	}
-	caption := uint32(0x00120A07) // COLORREF of #070A12
-	border := uint32(0x00704A1E)  // #1E4A70
-	textCol := uint32(0x00F7F0EA)
+	caption := uint32(0x0015110F) // COLORREF of #0F1115 (matte black)
+	border := uint32(0x003D3836)  // #36383D gunmetal
+	textCol := uint32(0x00F0EAE6) // #E6EAF0 light chrome
 	pDwmSetWindowAttribute.Call(a.hwnd, 35, uintptr(unsafe.Pointer(&caption)), 4)
 	pDwmSetWindowAttribute.Call(a.hwnd, 34, uintptr(unsafe.Pointer(&border)), 4)
 	pDwmSetWindowAttribute.Call(a.hwnd, 36, uintptr(unsafe.Pointer(&textCol)), 4)
@@ -688,11 +689,9 @@ func (a *guiApp) paint(hwnd uintptr) {
 }
 
 func (a *guiApp) drawBackground(c *canvas) {
-	b := linear(0, 0, 0, winH, colBgTop, colBgBottom)
+	b := solid(colBg)
 	c.fillRect(0, 0, winW, winH, b)
 	delBrush(b)
-	c.glow(winW/2, 70, 470, 190, 0x3A2E9BFF)
-	c.glow(winW/2, winH+60, 520, 170, 0x221E7FD8)
 }
 
 // logo draws a logo, resized once per size for speed and quality.
@@ -711,105 +710,113 @@ func (a *guiApp) logo(c *canvas, im *image, key string, x, y, w float32) float32
 	return h
 }
 
+// blade draws the logo's "horizon": a long thin blade that tapers to points,
+// with a small ice-blue star glint in the middle.
+func blade(c *canvas, cx, y, half float32) {
+	b := solid(colGunmetal)
+	c.fillPoly([]pointF{{cx - half, y}, {cx, y - 1.7}, {cx + half, y}, {cx, y + 1.7}}, b)
+	delBrush(b)
+	star(c, cx, y, 6, colIce)
+}
+
+// star is the logo's four-point glint.
+func star(c *canvas, cx, cy, r float32, col uint32) {
+	b := solid(col)
+	k := r * 0.2
+	c.fillPoly([]pointF{{cx, cy - r}, {cx + k, cy - k}, {cx + r, cy}, {cx + k, cy + k},
+		{cx, cy + r}, {cx - k, cy + k}, {cx - r, cy}, {cx - k, cy - k}}, b)
+	delBrush(b)
+}
+
 func (a *guiApp) addButton(id string, x, y, w, h float32) {
 	a.buttons = append(a.buttons, button{id, x, y, w, h})
 }
 
-// btn draws a button: style "primary" (ice blue) or "secondary" (dark).
+// btn draws a flat, cut-corner button: "primary" (ice blue) or "secondary" (gunmetal).
 func (a *guiApp) btn(c *canvas, id, label, style string, x, y, w, h float32) {
 	a.addButton(id, x, y, w, h)
 	hover, down := a.hover == id, a.pressed == id
-	switch style {
-	case "primary":
-		top, bot := uint32(0xFF6CC8FF), uint32(0xFF2A8DE6)
+	const cut = 7
+	fill, edge, ink := uint32(colSurface2), uint32(colGunmetal), uint32(colChrome)
+	if style == "primary" {
+		fill, edge, ink = colIce, colOutline, colOutline
 		if hover {
-			top, bot = 0xFF8AD5FF, 0xFF3A9CF0
+			fill = colIceHover
 		}
 		if down {
-			top, bot = 0xFF3A9CF0, 0xFF1E74C4
+			fill = colIceDown
 		}
-		c.glow(x+w/2, y+h/2+4, w/2+18, h/2+14, 0x302E9BFF)
-		br := linear(0, y, 0, y+h, top, bot)
-		c.fillRound(x, y, w, h, 9, br)
-		delBrush(br)
-		p := pen(0x55FFFFFF, 1)
-		c.strokeRound(x+0.5, y+0.5, w-1, h-1, 8.5, p)
-		delPen(p)
-		c.text(label, a.fBtn, colNavyInk, x, y, w, h, textOpts{align: alignCenter, valign: alignCenter})
-	default:
-		fill := uint32(colPanelHi)
+	} else {
 		if hover {
-			fill = 0xFF1A2B47
+			fill, edge = colSurface3, colIce
 		}
 		if down {
-			fill = 0xFF0F1A2C
+			fill = colSurface
 		}
-		br := solid(fill)
-		c.fillRound(x, y, w, h, 9, br)
-		delBrush(br)
-		bc := uint32(0xFF2A3E5E)
-		if hover {
-			bc = 0xFF3D6A9C
-		}
-		p := pen(bc, 1)
-		c.strokeRound(x+0.5, y+0.5, w-1, h-1, 8.5, p)
-		delPen(p)
-		c.text(label, a.fBtn, colText, x, y, w, h, textOpts{align: alignCenter, valign: alignCenter})
 	}
+	b := solid(fill)
+	c.fillChamfer(x, y, w, h, cut, b)
+	delBrush(b)
+	p := pen(edge, 1)
+	c.strokeChamfer(x+0.5, y+0.5, w-1, h-1, cut, p)
+	delPen(p)
+	c.text(label, a.fBtn, ink, x, y, w, h, textOpts{align: alignCenter, valign: alignCenter})
 }
 
-// statusIcon draws a round status badge with a check, !, x, dash or spinner.
-func statusIcon(c *canvas, cx, cy, r float32, status string, spin float32) {
-	col := map[string]uint32{"ok": colGreen, "fixed": colIce, "success": colGreen, "note": colAmber, "found": colAmber, "bad": colRed,
-		"skip": colGrey, "healthy": colGreen, "partial": colAmber, "unfixable": colAmber, "damaged": colRed,
-		"notals": colRed, "error": colRed}[status]
+// statusIcon draws an octagon badge (the logo's cut corners) with a check, !,
+// x, dash or a spinner. solid = filled badge with a black glyph (result screen).
+func statusIcon(c *canvas, cx, cy, r float32, status string, spin float32, solidFill bool) {
+	col := statusColor(status)
 	switch status {
-	case "pending":
-		p := pen(0xFF34435C, 1.5)
-		c.strokeCircle(cx, cy, r-1, p)
+	case "ok":
+		col = colSteel
+	case "skip", "pending", "running":
+		col = colGunmetal
+	}
+	oct := chamferPts(cx-r, cy-r, 2*r, 2*r, 2*r*0.29)
+	lw := math32max(1.3, r*0.11)
+	if status == "running" {
+		p := pen(colGunmetal, lw)
+		c.strokePoly(oct, p)
 		delPen(p)
-		return
-	case "running":
-		p := pen(0xFF22324A, r*0.18)
-		c.strokeCircle(cx, cy, r-r*0.1, p)
-		delPen(p)
-		p = pen(colIce, r*0.18)
-		c.arc(cx, cy, r-r*0.1, spin, 110, p)
+		p = pen(colIce, r*0.2)
+		c.arc(cx, cy, r*0.55, spin, 110, p)
 		delPen(p)
 		return
 	}
-	solidBadge := status == "fixed" || status == "success"
-	if solidBadge {
-		b := solid(col)
-		c.fillCircle(cx, cy, r, b)
-		delBrush(b)
-	} else {
-		b := solid(col&0x00FFFFFF | 0x2A000000)
-		c.fillCircle(cx, cy, r, b)
-		delBrush(b)
-		p := pen(col&0x00FFFFFF|0x90000000, math32max(1, r*0.07))
-		c.strokeCircle(cx, cy, r-0.5, p)
-		delPen(p)
-	}
+	solidFill = solidFill || status == "fixed"
 	ink := col
-	if solidBadge {
-		ink = colNavyInk
+	if solidFill {
+		b := solid(col)
+		c.fillPoly(oct, b)
+		delBrush(b)
+		ink = colOutline
+	} else {
+		p := pen(col, lw)
+		c.strokePoly(oct, p)
+		delPen(p)
+		if status == "ok" {
+			ink = colSilver
+		}
 	}
-	p := pen(ink, math32max(1.6, r*0.16))
+	if status == "pending" {
+		return
+	}
+	p := pen(ink, math32max(1.6, r*0.17))
 	defer delPen(p)
 	switch status {
 	case "ok", "fixed", "healthy", "success":
-		c.lines([]pointF{{cx - r*0.42, cy + r*0.02}, {cx - r*0.12, cy + r*0.32}, {cx + r*0.44, cy - r*0.32}}, p)
+		c.lines([]pointF{{cx - r*0.40, cy + r*0.02}, {cx - r*0.12, cy + r*0.30}, {cx + r*0.42, cy - r*0.30}}, p)
 	case "note", "found", "partial", "unfixable":
-		c.line(cx, cy-r*0.42, cx, cy+r*0.10, p)
+		c.line(cx, cy-r*0.42, cx, cy+r*0.08, p)
 		d := solid(ink)
-		c.fillCircle(cx, cy+r*0.38, r*0.10, d)
+		c.fillRect(cx-r*0.09, cy+r*0.28, r*0.18, r*0.18, d)
 		delBrush(d)
-	case "bad", "damaged", "notals", "error":
-		c.line(cx-r*0.32, cy-r*0.32, cx+r*0.32, cy+r*0.32, p)
-		c.line(cx+r*0.32, cy-r*0.32, cx-r*0.32, cy+r*0.32, p)
 	case "skip":
 		c.line(cx-r*0.32, cy, cx+r*0.32, cy, p)
+	default: // bad, damaged, notals, error
+		c.line(cx-r*0.30, cy-r*0.30, cx+r*0.30, cy+r*0.30, p)
+		c.line(cx+r*0.30, cy-r*0.30, cx-r*0.30, cy+r*0.30, p)
 	}
 }
 
@@ -820,12 +827,17 @@ func math32max(a, b float32) float32 {
 	return b
 }
 
+// panel: flat surface with the logo's double outline (black edge, gunmetal inside).
 func (a *guiApp) panel(c *canvas, x, y, w, h float32) {
-	b := solid(0xD90E1726)
-	c.fillRound(x, y, w, h, 14, b)
+	const cut = 10
+	b := solid(colSurface)
+	c.fillChamfer(x, y, w, h, cut, b)
 	delBrush(b)
-	p := pen(colBorder, 1)
-	c.strokeRound(x+0.5, y+0.5, w-1, h-1, 13.5, p)
+	p := pen(colOutline, 1)
+	c.strokeChamfer(x+0.5, y+0.5, w-1, h-1, cut, p)
+	delPen(p)
+	p = pen(colGunmetal, 1)
+	c.strokeChamfer(x+1.5, y+1.5, w-3, h-3, cut-1, p)
 	delPen(p)
 }
 
@@ -842,70 +854,73 @@ func docGlyph(c *canvas, x, y, w, h float32, col uint32, arrow bool) {
 	delPen(p)
 }
 
+func label(s string) string { return strings.ToUpper(s) }
+
 // ---------- Screens ----------
 
 func (a *guiApp) drawHome(c *canvas) {
-	lw := float32(392)
-	lh := a.logo(c, a.logoStacked, "stacked", (winW-lw)/2, 16, lw)
-	y := 16 + lh + 6
-	c.text("Rescue Ableton Live projects that won't open.", a.fHead, colText, 0, y, winW, 26, textOpts{align: alignCenter})
-	c.text("Fixes “Non-unique list ids” and other ID errors behind “The document is corrupt”.", a.fSmall, colText2, 0, y+28, winW, 20, textOpts{align: alignCenter})
+	lw := float32(380)
+	lh := a.logo(c, a.logoStacked, "stacked", (winW-lw)/2, 18, lw)
+	y := 18 + lh + 4
+	blade(c, winW/2, y, 300)
+	c.text("Rescue Ableton Live projects that won't open.", a.fHead, colChrome, 0, y+12, winW, 26, textOpts{align: alignCenter})
+	c.text("Fixes “Non-unique list ids” and other ID errors behind “The document is corrupt”.", a.fSmall, colBlueGrey, 0, y+40, winW, 20, textOpts{align: alignCenter})
 
 	// Drop zone
-	zx, zy, zw, zh := float32(150), y+64, float32(580), float32(168)
+	zx, zy, zw, zh := float32(150), y+76, float32(580), float32(164)
 	hover := a.hover == "dropzone" || a.hover == "choose"
-	fill := uint32(0x144DB8FF)
-	border := uint32(0x9A4DB8FF)
+	fill, border := uint32(0xFF14171C), uint32(colSteel)
 	if hover {
-		fill, border = 0x224DB8FF, 0xE04DB8FF
+		fill, border = 0xFF171B21, colIce
 	}
 	a.addButton("dropzone", zx, zy, zw, zh)
 	b := solid(fill)
-	c.fillRound(zx, zy, zw, zh, 16, b)
+	c.fillChamfer(zx, zy, zw, zh, 14, b)
 	delBrush(b)
-	p := pen(border, 1.6)
-	dash := []float32{5, 3.5}
+	p := pen(border, 1.5)
+	dash := []float32{4, 3}
 	gp(pGdipSetPenDashArray, p, uintptr(unsafe.Pointer(&dash[0])), uintptr(len(dash)))
-	c.strokeRound(zx+1, zy+1, zw-2, zh-2, 15, p)
+	c.strokeChamfer(zx+1, zy+1, zw-2, zh-2, 13, p)
 	delPen(p)
-	docGlyph(c, winW/2-14, zy+20, 28, 34, colIceLight, true)
-	c.text("Drop your .als file or project folder here", a.fHead, colText, zx, zy+64, zw, 26, textOpts{align: alignCenter})
-	a.btn(c, "choose", "Choose File…", "primary", winW/2-86, zy+106, 172, 40)
+	docGlyph(c, winW/2-14, zy+20, 28, 34, colIce, true)
+	c.text("Drop your .als file or project folder here", a.fHead, colChrome, zx, zy+64, zw, 26, textOpts{align: alignCenter})
+	a.btn(c, "choose", "Choose File…", "primary", winW/2-86, zy+104, 172, 40)
 
 	if a.notice != "" {
 		c.text(a.notice, a.fSmall, colAmber, 80, zy+zh+12, winW-160, 40, textOpts{align: alignCenter, wrap: true})
 	}
 
 	// Footer
-	lockY := float32(winH - 34)
-	lp := pen(colText3, 1.4)
-	c.strokeRound(40, lockY+4, 10, 8, 2, lp)
-	c.arc(45, lockY+4, 3.2, 180, 180, lp)
+	fy := float32(winH - 34)
+	lp := pen(colSteel, 1.4)
+	c.strokeChamfer(40, fy+4, 10, 8, 2, lp)
+	c.arc(45, fy+4, 3.2, 180, 180, lp)
 	delPen(lp)
-	c.text("Your original file is never changed. Repairs are saved as a new “_fixed” copy next to it.", a.fSmall, colText3, 58, lockY-2, 640, 20, textOpts{})
-	c.text("v"+appVersion, a.fSmall, colText3, winW-140, lockY-2, 100, 20, textOpts{align: alignFar})
+	c.text("Your original file is never changed. Repairs are saved as a new “_fixed” copy next to it.", a.fSmall, colSteel, 58, fy-2, 640, 20, textOpts{})
+	c.text("v"+appVersion, a.fSmall, colSteel, winW-140, fy-2, 100, 20, textOpts{align: alignFar})
 }
 
 func (a *guiApp) header(c *canvas) {
-	a.logo(c, a.logoWide, "wide", (winW-250)/2, 14, 250)
+	h := a.logo(c, a.logoWide, "wide", (winW-240)/2, 12, 240)
+	blade(c, winW/2, 12+h+2, 380)
 }
 
 func (a *guiApp) drawRunning(c *canvas) {
 	a.header(c)
 	// File card
-	a.panel(c, 40, 98, winW-80, 58)
-	docGlyph(c, 62, 112, 22, 28, colIceLight, false)
+	a.panel(c, 40, 100, winW-80, 58)
+	docGlyph(c, 62, 114, 22, 28, colIce, false)
 	name := a.file
 	if name == "" {
 		name = "Getting ready…"
 	}
 	right := float32(winW - 60)
 	if a.count > 1 {
-		c.text(fmt.Sprintf("File %d of %d", a.index, a.count), a.fSmallB, colIce, winW-220, 106, 160, 20, textOpts{align: alignFar})
+		c.text(label(fmt.Sprintf("File %d of %d", a.index, a.count)), a.fSmallB, colIce, winW-220, 108, 160, 20, textOpts{align: alignFar})
 		right = winW - 230
 	}
-	c.text(name, a.fBodyB, colText, 98, 106, right-98, 22, textOpts{})
-	c.text(a.folder, a.fSmall, colText3, 98, 129, winW-160, 18, textOpts{})
+	c.text(name, a.fBodyB, colChrome, 98, 108, right-98, 22, textOpts{})
+	c.text(a.folder, a.fSmall, colSteel, 98, 131, winW-160, 18, textOpts{})
 
 	// Steps
 	y := float32(172)
@@ -914,53 +929,59 @@ func (a *guiApp) drawRunning(c *canvas) {
 		s := a.steps[n]
 		rowY := y + float32(n-1)*37
 		if s.status == "running" {
-			hb := solid(0x124DB8FF)
-			c.fillRound(44, rowY+1, winW-88, 34, 8, hb)
+			hb := solid(colSurface2)
+			c.fillChamfer(44, rowY+1, winW-88, 34, 6, hb)
 			delBrush(hb)
+			ab := solid(colIce)
+			c.fillRect(44, rowY+8, 3, 20, ab)
+			delBrush(ab)
 		}
-		statusIcon(c, 70, rowY+18, 11, s.status, a.spin)
-		tc := uint32(colText)
+		statusIcon(c, 70, rowY+18, 11, s.status, a.spin, false)
+		tc := uint32(colChrome)
 		if s.status == "pending" {
-			tc = colText3
+			tc = colSteel
 		} else {
 			done++
 		}
 		c.text(fmt.Sprintf("%d. %s", n, stepNames[n]), a.fStep, tc, 92, rowY+7, 240, 22, textOpts{})
-		dc := uint32(colText2)
+		dc := uint32(colBlueGrey)
 		switch s.status {
 		case "found", "note":
 			dc = colAmber
 		case "bad":
 			dc = colRed
 		case "fixed":
-			dc = colIceLight
+			dc = colIce
 		}
 		c.text(s.detail, a.fSmall, dc, 330, rowY+8, winW-380, 20, textOpts{})
 	}
 
 	// Activity + progress bar
-	c.text(a.activity, a.fSmall, colText3, 48, 520, winW-96, 20, textOpts{})
-	track := solid(0xFF16233A)
-	c.fillRound(48, 548, winW-96, 6, 3, track)
+	c.text(a.activity, a.fSmall, colSteel, 48, 520, winW-96, 20, textOpts{})
+	track := solid(colSurface2)
+	c.fillRect(48, 548, winW-96, 4, track)
 	delBrush(track)
 	frac := float32(done) / 9
 	if a.count > 1 {
 		frac = (float32(a.index-1) + frac) / float32(a.count)
 	}
 	if frac > 0 {
-		fb := linear(48, 0, winW-48, 0, colIceDeep, colIceLight)
-		c.fillRound(48, 548, (winW-96)*frac, 6, 3, fb)
+		fb := solid(colIce)
+		c.fillRect(48, 548, (winW-96)*frac, 4, fb)
 		delBrush(fb)
 	}
-	c.text("Your original file is only read, never changed.", a.fSmall, colText3, 48, 566, winW-96, 20, textOpts{})
+	c.text("Your original file is only read, never changed.", a.fSmall, colSteel, 48, 564, winW-96, 20, textOpts{})
 }
 
+// statusColor: ice blue = good (the logo's colour), amber = attention, red = damaged.
 func statusColor(status string) uint32 {
 	switch status {
-	case "fixed", "healthy":
-		return colGreen
-	case "partial", "unfixable":
+	case "ok", "fixed", "healthy", "success":
+		return colIce
+	case "partial", "unfixable", "note", "found":
 		return colAmber
+	case "skip", "pending", "running":
+		return colGunmetal
 	default:
 		return colRed
 	}
@@ -975,26 +996,21 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 	if cardH < 120 {
 		cardH = 120
 	}
-	a.panel(c, 40, 96, winW-80, cardH)
+	a.panel(c, 40, 98, winW-80, cardH)
 	sc := statusColor(r.Status)
-	badge := r.Status
-	if badge == "fixed" || badge == "healthy" {
-		badge = "success"
-	}
-	c.glow(98, 96+cardH/2, 70, 60, sc&0x00FFFFFF|0x33000000)
-	statusIcon(c, 98, 96+cardH/2, 30, badge, 0)
-	c.text(r.Headline, a.fTitle, sc, 150, 108, winW-210, 36, textOpts{})
-	c.text(r.Summary, a.fBody, colText2, 150, 146, winW-210, sumH+4, textOpts{wrap: true})
-	c.text(r.Name, a.fSmall, colText3, 150, 146+sumH+8, winW-210, 18, textOpts{})
+	statusIcon(c, 98, 98+cardH/2, 28, r.Status, 0, true)
+	c.text(r.Headline, a.fTitle, sc, 150, 110, winW-210, 36, textOpts{})
+	c.text(r.Summary, a.fBody, colSilver, 150, 148, winW-210, sumH+4, textOpts{wrap: true})
+	c.text(r.Name, a.fSmall, colSteel, 150, 148+sumH+8, winW-210, 18, textOpts{})
 
 	// Step overview (3 x 3)
-	gy := 96 + cardH + 16
+	gy := 98 + cardH + 16
 	for n := 1; n <= 9; n++ {
 		col, row := float32((n-1)%3), float32((n-1)/3)
 		x := 52 + col*262
 		y := gy + row*27
-		statusIcon(c, x+8, y+10, 8, overviewStatus(n, r.Status, a.steps[n].status), 0)
-		c.text(stepNames[n], a.fSmall, colText2, x+24, y+1, 230, 20, textOpts{})
+		statusIcon(c, x+8, y+10, 8, overviewStatus(n, r.Status, a.steps[n].status), 0, false)
+		c.text(stepNames[n], a.fSmall, colBlueGrey, x+24, y+1, 230, 20, textOpts{})
 	}
 
 	// What was changed / found
@@ -1012,7 +1028,7 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 		if len(r.Changes) == 0 {
 			title = "What Banger Saver found"
 		}
-		c.text(title, a.fSmallB, colText, 52, dy, 400, 20, textOpts{})
+		c.text(label(title), a.fSmallB, colBlueGrey, 52, dy, 400, 20, textOpts{})
 		dy += 22
 		shown := 0
 		for _, l := range lines {
@@ -1020,14 +1036,14 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 				break
 			}
 			b := solid(colIce)
-			c.fillCircle(58, dy+9, 2.2, b)
+			c.fillPoly([]pointF{{58, dy + 6}, {61, dy + 9}, {58, dy + 12}, {55, dy + 9}}, b)
 			delBrush(b)
-			c.text(l, a.fSmall, colText2, 68, dy, winW-120, 20, textOpts{})
+			c.text(l, a.fSmall, colSilver, 68, dy, winW-120, 20, textOpts{})
 			dy += 21
 			shown++
 		}
 		if more := len(lines) - shown; more > 0 {
-			c.text(fmt.Sprintf("\u2026and %d more \u2013 see the report.", more), a.fSmall, colText3, 68, dy, 400, 20, textOpts{})
+			c.text(fmt.Sprintf("…and %d more – see the report.", more), a.fSmall, colSteel, 68, dy, 400, 20, textOpts{})
 		}
 	}
 
@@ -1038,24 +1054,24 @@ func (a *guiApp) drawResult(c *canvas, r fileResult) {
 	case r.Status == "fixed" || r.Status == "partial":
 		a.panel(c, 40, cardY, winW-80, 56)
 		accent := solid(colIce)
-		c.fillRound(40, cardY, 4, 56, 2, accent)
+		c.fillRect(44, cardY+10, 3, 36, accent)
 		delBrush(accent)
-		tip := "Next: open " + filepath.Base(r.FixedPath) + " in Ableton \u2013 it\u2019s in the same folder as your original, so all your samples are found. If it opens, save it and back up the project."
-		c.text(tip, a.fSmall, colText2, 60, cardY+9, winW-130, 40, textOpts{wrap: true})
+		tip := "Next: open " + filepath.Base(r.FixedPath) + " in Ableton – it’s in the same folder as your original, so all your samples are found. If it opens, save it and back up the project."
+		c.text(tip, a.fSmall, colSilver, 60, cardY+9, winW-130, 40, textOpts{wrap: true})
 	default:
 		bTitle, bName, bID, bLabel := "", "", "", ""
 		switch {
 		case (r.Status == "damaged" || r.Status == "unfixable") && r.FixableBackup != "":
-			bTitle, bName, bID, bLabel = "Newer backup Banger Saver can fix", r.FixableBackup+"  \u00b7  saved "+r.FixableBackupSaved, "fixbackup", "Fix This Backup"
+			bTitle, bName, bID, bLabel = "Newer backup Banger Saver can fix", r.FixableBackup+"  ·  saved "+r.FixableBackupSaved, "fixbackup", "Fix This Backup"
 		case r.CleanBackup != "" && r.Status != "healthy":
-			bTitle, bName, bID, bLabel = "Your newest clean backup", r.CleanBackup+"  \u00b7  saved "+r.CleanBackupSaved, "showclean", "Show Backup"
+			bTitle, bName, bID, bLabel = "Your newest clean backup", r.CleanBackup+"  ·  saved "+r.CleanBackupSaved, "showclean", "Show Backup"
 		case r.Status == "healthy" && r.NewestBackup != "":
 			bTitle, bName, bID, bLabel = "If Ableton still refuses it, try your newest backup", r.NewestBackup, "shownewest", "Show Backup"
 		}
 		if bID != "" {
 			a.panel(c, 40, cardY, winW-80, 56)
-			c.text(bTitle, a.fSmallB, colText, 60, cardY+9, 560, 20, textOpts{})
-			c.text(bName, a.fSmall, colText2, 60, cardY+29, 560, 20, textOpts{})
+			c.text(bTitle, a.fSmallB, colChrome, 60, cardY+9, 560, 20, textOpts{})
+			c.text(bName, a.fSmall, colBlueGrey, 60, cardY+29, 560, 20, textOpts{})
 			a.btn(c, bID, bLabel, "secondary", winW-60-150, cardY+10, 150, 36)
 		}
 	}
@@ -1124,41 +1140,41 @@ func (a *guiApp) drawResultList(c *canvas) {
 	for _, r := range a.results {
 		counts[r.Status]++
 	}
-	c.text(fmt.Sprintf("Checked %d files", len(a.results)), a.fTitle, colText, 40, 100, 500, 36, textOpts{})
+	c.text(fmt.Sprintf("Checked %d files", len(a.results)), a.fTitle, colChrome, 40, 100, 500, 36, textOpts{})
 	var parts []string
 	for _, k := range []string{"fixed", "partial", "healthy", "damaged", "unfixable", "notals", "error"} {
 		if counts[k] > 0 {
 			parts = append(parts, countLabel(k, counts[k]))
 		}
 	}
-	c.text(strings.Join(parts, "  ·  "), a.fBody, colText2, 40, 138, winW-80, 22, textOpts{})
+	c.text(strings.Join(parts, "  ·  "), a.fBody, colBlueGrey, 40, 138, winW-80, 22, textOpts{})
 
 	a.panel(c, 40, 172, winW-80, 330)
 	maxRows := 7
 	for i, r := range a.results {
 		if i == maxRows {
 			c.text(fmt.Sprintf("…and %d more. Each problem file has its own report in its folder.", len(a.results)-maxRows),
-				a.fSmall, colText3, 60, 172+float32(maxRows)*46+6, winW-120, 20, textOpts{})
+				a.fSmall, colSteel, 60, 172+float32(maxRows)*46+6, winW-120, 20, textOpts{})
 			break
 		}
 		y := 172 + float32(i)*46
 		if i > 0 {
-			lp := pen(0xFF1A273C, 1)
+			lp := pen(colGunmetal, 1)
 			c.line(56, y, winW-56, y, lp)
 			delPen(lp)
 		}
-		statusIcon(c, 70, y+23, 11, r.Status, 0)
-		c.text(r.Name, a.fBodyB, colText, 92, y+5, 380, 20, textOpts{})
+		statusIcon(c, 70, y+23, 11, r.Status, 0, false)
+		c.text(r.Name, a.fBodyB, colChrome, 92, y+5, 380, 20, textOpts{})
 		c.text(rowLine(r), a.fSmall, statusColor(r.Status), 92, y+25, 380, 18, textOpts{})
-		label := ""
+		lbl := ""
 		switch {
 		case r.FixedPath != "":
-			label = "Show Fixed File"
+			lbl = "Show Fixed File"
 		case r.ReportPath != "":
-			label = "Open Report"
+			lbl = "Open Report"
 		}
-		if label != "" {
-			a.btn(c, fmt.Sprintf("row:%d", i), label, "secondary", winW-60-150, y+7, 150, 32)
+		if lbl != "" {
+			a.btn(c, fmt.Sprintf("row:%d", i), lbl, "secondary", winW-60-150, y+7, 150, 32)
 		}
 	}
 	a.btn(c, "again", "Check Another", "primary", 40, winH-64, 178, 42)

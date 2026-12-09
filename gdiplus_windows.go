@@ -47,6 +47,8 @@ var (
 	pGdipDrawArc                     = gdiplusDLL.NewProc("GdipDrawArc")
 	pGdipDrawLine                    = gdiplusDLL.NewProc("GdipDrawLine")
 	pGdipDrawLines                   = gdiplusDLL.NewProc("GdipDrawLines")
+	pGdipFillPolygon                 = gdiplusDLL.NewProc("GdipFillPolygon")
+	pGdipDrawPolygon                 = gdiplusDLL.NewProc("GdipDrawPolygon")
 	pGdipCreatePathGradientFromPath  = gdiplusDLL.NewProc("GdipCreatePathGradientFromPath")
 	pGdipSetPathGradientCenterColor  = gdiplusDLL.NewProc("GdipSetPathGradientCenterColor")
 	pGdipSetPathGradientSurroundCols = gdiplusDLL.NewProc("GdipSetPathGradientSurroundColorsWithCount")
@@ -186,6 +188,29 @@ func (c *canvas) line(x1, y1, x2, y2 float32, pn uintptr) {
 func (c *canvas) lines(pts []pointF, pn uintptr) {
 	gp(pGdipDrawLines, c.g, pn, uintptr(unsafe.Pointer(&pts[0])), uintptr(len(pts)))
 	runtime.KeepAlive(pts)
+}
+
+// Cut-corner ("chamfered") shapes, like the angular corners of the logo letters.
+func chamferPts(x, y, w, h, cut float32) []pointF {
+	return []pointF{{x + cut, y}, {x + w - cut, y}, {x + w, y + cut}, {x + w, y + h - cut},
+		{x + w - cut, y + h}, {x + cut, y + h}, {x, y + h - cut}, {x, y + cut}}
+}
+
+func (c *canvas) fillPoly(pts []pointF, brush uintptr) {
+	gp(pGdipFillPolygon, c.g, brush, uintptr(unsafe.Pointer(&pts[0])), uintptr(len(pts)), 0)
+	runtime.KeepAlive(pts)
+}
+
+func (c *canvas) strokePoly(pts []pointF, pn uintptr) {
+	gp(pGdipDrawPolygon, c.g, pn, uintptr(unsafe.Pointer(&pts[0])), uintptr(len(pts)))
+	runtime.KeepAlive(pts)
+}
+
+func (c *canvas) fillChamfer(x, y, w, h, cut float32, brush uintptr) {
+	c.fillPoly(chamferPts(x, y, w, h, cut), brush)
+}
+func (c *canvas) strokeChamfer(x, y, w, h, cut float32, pn uintptr) {
+	c.strokePoly(chamferPts(x, y, w, h, cut), pn)
 }
 
 // glow paints a soft radial light (an ellipse fading to transparent).
