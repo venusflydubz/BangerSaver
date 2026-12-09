@@ -1,0 +1,57 @@
+name: Mac buyer test
+
+# Started by hand (or by pushing to the mac-test branch): builds the Mac version
+# from a clean copy of the source with the Mac kit's script, then goes through it
+# like a buyer on an Apple silicon Mac and an Intel Mac - downloaded installer,
+# installer pages, install, activation, fixing projects - with screenshots.
+# Results: the mac-test-arm64 and mac-test-intel branches.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [mac-test]
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  mac:
+    name: Mac buyer test (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, name: arm64 }
+          - { os: macos-15-intel, name: intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Buyer test
+        run: |
+          scripts/mac-buyer-test.sh 2>&1 | tee mac-buyer-test.log
+          exit ${PIPESTATUS[0]}
+      - name: Publish results (mac-test-${{ matrix.name }} branch)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p pub
+          cp -f mac-buyer-test.log pub/ 2>/dev/null || true
+          cp -f mac-test/*.png mac-test/build.log pub/ 2>/dev/null || true
+          cp -f mac-test/kit/source/dist/*.pkg pub/ 2>/dev/null || true
+          cd pub
+          printf 'commit: %s\nrun: %s/%s/actions/runs/%s\nrunner: %s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "${{ matrix.os }}" > BUILD-INFO.txt
+          git init -q -b mac-test-${{ matrix.name }}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Mac buyer test (${{ matrix.name }}) for ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mac-test-${{ matrix.name }}
