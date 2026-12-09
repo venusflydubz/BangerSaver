@@ -1,0 +1,12 @@
+
+   ____    _    _   _  ____ _____ ____    ____    ___     _______ ____
+  | __ )  / \  | \ | |/ ___| ____|  _ \  / ___|  / \ \   / / ____|  _ \
+  |  _ \ / _ \ |  \| | |  _|  _| | |_) | \___ \ / _ \ \ / /|  _| | |_) |
+  | |_) / ___ \| |\  | |_| | |___|  _ <   ___) / ___ \ V / | |___|  _ <
+  |____/_/   \_\_| \_|\____|_____|_| \_\ |____/_/   \_\_/  |_____|_| \_\
+
+  v1.2  -  Rescues Ableton Live projects that say "The document ... is corrupt"
+  Your original file is never changed. Repairs are saved as a new "_fixed" copy.
+
+  Banger Saver isn't activated yet.
+  Activate it first: open Banger Saver, or run  banger-saver --activate BSVR-XXXX-XXXX-XXXX-XXXX

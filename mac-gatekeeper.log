@@ -1,0 +1,12 @@
+ProductName:		macOS
+ProductVersion:		15.8.2
+BuildVersion:		24H232
+--- spctl status
+assessments enabled
+--- installer package, as downloaded
+qtest.pkg: rejected
+source=no usable signature
+Package "qtest.pkg":
+   Status: no signature
+--- installed app
+/Applications/Banger Saver.app: rejected

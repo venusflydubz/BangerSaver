@@ -1,0 +1,75 @@
+
+   ____    _    _   _  ____ _____ ____    ____    ___     _______ ____
+  | __ )  / \  | \ | |/ ___| ____|  _ \  / ___|  / \ \   / / ____|  _ \
+  |  _ \ / _ \ |  \| | |  _|  _| | |_) | \___ \ / _ \ \ / /|  _| | |_) |
+  | |_) / ___ \| |\  | |_| | |___|  _ <   ___) / ___ \ V / | |___|  _ <
+  |____/_/   \_\_| \_|\____|_____|_| \_\ |____/_/   \_\_/  |_____|_| \_\
+
+  v1.2  -  Rescues Ableton Live projects that say "The document ... is corrupt"
+  Your original file is never changed. Repairs are saved as a new "_fixed" copy.
+  Activated: BSVR-****-****-****-0001
+
+  --------------------------------------------------------------------------
+  Checking: Song.als
+  Folder:   fixtures/Song Project
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 980 bytes...
+    [ OK  ] Unpacked fine (980 bytes compressed, 8 KB of project data).
+  Reading the project data...
+    [ OK  ] Readable: 322 lines of project data, made with Ableton Live 12.4.16.
+
+  STEP 3 of 9 - Duplicate track / list IDs  (Live's "Non-unique list ids" error)
+    [ OK  ] None. Checked 31 IDs in 13 lists, including all 5 tracks.
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [FOUND] 1 MIDI clip where two or more notes share one ID:
+             - Track "18-SHADOW_UKD_bass", clip at bar 85: notes C#1 and A1 share note ID 15.
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [ OK  ] All 16 IDs are unique, and Live's next-free ID counter is correct.
+
+  STEP 6 of 9 - Track layout (scenes, clip slots, sends)
+    [ OK  ] 5 tracks, 1 return track, 3 scenes - everything lines up.
+
+  STEP 7 of 9 - Look through your Backup folder
+  Found 2 backups of "Song". Checking each one, oldest first...
+    [CLEAN] Song [2026-01-05 100000].als saved Jan 5, 9:55 AM
+    [ BAD ] Song [2026-01-05 110000].als saved Jan 5, 10:58 AM - 1 clip with duplicate note IDs
+            (Banger Saver can fix this)
+  -> The problem first shows up in the backup saved Jan 5, 10:58 AM.
+  -> Your newest clean backup: Backup/Song [2026-01-05 100000].als (saved Jan 5, 9:55 AM)
+
+  STEP 8 of 9 - Repair
+  Writing Song_fixed.als...
+    [FIXED] Saved the repaired copy as: Song_fixed.als
+             - Track "18-SHADOW_UKD_bass", clip at bar 85: the A1 note now has note ID 18 (it shared
+               ID 15 with the C#1 note).
+             - Track "18-SHADOW_UKD_bass", clip at bar 85: moved the clip's next-note-ID counter
+               from 18 to 19.
+
+  STEP 9 of 9 - Double-check the repaired file
+  Re-reading Song_fixed.als from disk and running every check again...
+    [ OK  ] No ID problems left in the repaired file.
+    [ OK  ] Only 2 lines changed out of 322. Everything else is byte-for-byte identical to your
+            original: same 5 tracks, 1 MIDI clips and 6 notes.
+
+  --------------------------------------------------------------------------
+  RESULT: FIXED - your banger is saved
+
+  WHAT TO DO NOW
+  1. Open this file in Ableton (it's in the same folder as your original, so all samples are found):
+      Song_fixed.als
+  2. If it opens: save it, then bounce stems and back up the project, just in case.
+     Once you're happy, you can rename it back to your normal name.
+  3. If Ableton still says it's corrupt:
+     open your newest clean backup instead:  Backup/Song [2026-01-05 100000].als
+     You can also send the Banger Saver report and the original file to Ableton Support.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Song.txt

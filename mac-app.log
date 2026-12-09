@@ -1,0 +1,30 @@
+== App details
+--prepared:/Users/runner/work/BangerSaver/BangerSaver/testapp/Banger Saver.app/Contents/MacOS/banger-saver-engine
+--validated:/Users/runner/work/BangerSaver/BangerSaver/testapp/Banger Saver.app/Contents/MacOS/banger-saver-engine
+/Users/runner/work/BangerSaver/BangerSaver/testapp/Banger Saver.app: valid on disk
+/Users/runner/work/BangerSaver/BangerSaver/testapp/Banger Saver.app: satisfies its Designated Requirement
+PASS: code signature is valid
+Architectures in the fat file: /Users/runner/work/BangerSaver/BangerSaver/testapp/Banger Saver.app/Contents/MacOS/Banger Saver are: x86_64 arm64 
+Architectures in the fat file: /Users/runner/work/BangerSaver/BangerSaver/testapp/Banger Saver.app/Contents/MacOS/banger-saver-engine are: x86_64 arm64 
+== 0. First launch: activation
+screenshot: mac-0a-activate.png
+PASS: double-click opens Banger Saver
+PASS: a fresh Mac isn't activated
+screenshot: mac-0b-wrong-key.png
+PASS: a wrong key is refused
+NOTE: couldn't read the window's text (71:76: execution error: System Events got an error: Can’t make every static text of entire contents of window 1 of process "Banger Saver" into type specifier. (-1700))
+screenshot: mac-0c-activated.png
+PASS: typing the key and pressing Return activates Banger Saver
+== 1. Home screen
+screenshot: mac-1-home.png
+PASS: Banger Saver is on the home screen
+== 2. Drop Song.als on the app
+screenshot: mac-2-result.png
+PASS: dropping Song.als on the app created Song_fixed.als
+PASS: the app stays open on the result
+== 3. Drop a whole folder on the app
+screenshot: mac-3-running.png
+screenshot: mac-4-list.png
+PASS: checking a whole folder works (Dup Track_fixed.als created)
+
+ALL MAC APP TESTS PASSED
