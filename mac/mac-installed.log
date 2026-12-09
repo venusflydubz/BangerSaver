@@ -1,0 +1,13 @@
+  "CFBundleShortVersionString" => "1.2"
+  "CFBundleVersion" => "4"
+Architectures in the fat file: /Applications/Banger Saver.app/Contents/MacOS/Banger Saver are: x86_64 arm64 
+Architectures in the fat file: /Applications/Banger Saver.app/Contents/MacOS/banger-saver-engine are: x86_64 arm64 
+package-id: com.venusflydubz.bangersaver
+version: 1.2
+volume: /
+location: Applications
+install-time: 1796792039
+{"ok":false,"activated":false,"error":"That key isn't valid. Check it against your purchase email - every letter and number counts."}
+PASS: release build refuses the automated-test key
+screenshot: mac-6-installed.png
+PASS: installed app opens

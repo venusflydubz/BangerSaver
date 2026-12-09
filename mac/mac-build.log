@@ -1,0 +1,59 @@
+Banger Saver 1.2 (build 4) for Mac
+
+== 1/7 Checking tools
+go version go1.24.13 darwin/arm64
+swift-driver version: 1.120.5 Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+macOS 15.8.2 on arm64
+
+== 2/7 Testing the checker engine
+ok  	bangersaver	0.069s
+?   	bangersaver/cmd/keygen	[no test files]
+?   	bangersaver/cmd/mkfixtures	[no test files]
+?   	bangersaver/internal/fixtures	[no test files]
+?   	bangersaver/internal/license	[no test files]
+
+== 3/7 Building the checker engine (Apple Silicon + Intel)
+Architectures in the fat file: /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/banger-saver-engine are: x86_64 arm64 
+/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/banger-saver-engine: replacing existing signature
+
+== 4/7 Checking the serial key lock
+OK: made-up keys and the test-only key are refused; nothing runs until activated
+
+== 5/7 Building Banger Saver.app
+== Compiling the app window
+Architectures in the fat file: /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.1VkxXdegxK/Banger Saver are: x86_64 arm64 
+== Assembling the app
+/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app/Contents/Info.plist: OK
+== Signing (ad-hoc)
+/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app/Contents/MacOS/banger-saver-engine: replacing existing signature
+/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app: replacing existing signature
+--prepared:/private/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app/Contents/MacOS/banger-saver-engine
+--validated:/private/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app/Contents/MacOS/banger-saver-engine
+/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app: valid on disk
+/var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app: satisfies its Designated Requirement
+Built /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root/Banger Saver.app
+
+== 6/7 Building the installer
+pkgbuild: Inferring bundle components from contents of /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/root
+pkgbuild: Writing new component property list to /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/components.plist
+pkgbuild: Reading components from /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/components.plist
+pkgbuild: Adding component at Banger Saver.app
+pkgbuild: Wrote package to /var/folders/9d/l02zfgrs7c16twd3wbpdmhkc0000gn/T/tmp.W9DXQ6aVuS/BangerSaver-app.pkg
+productbuild: Wrote product to /Users/runner/work/BangerSaver/BangerSaver/dist/Banger Saver 1.2 Mac Installer.pkg
+productbuild: Supported OS versions: [Min: 12.0, Before: None]
+Installer contents:
+./Banger Saver.app
+./Banger Saver.app/Contents/MacOS/Banger Saver
+./Banger Saver.app/Contents/MacOS/banger-saver-engine
+
+== 7/7 Zipping the app on its own
+
+== Installing on this Mac
+installer: Package name is Banger Saver 1.2
+installer: Installing at base path /
+installer: The install was successful.
+Installed: /Applications/Banger Saver.app
+
+DONE
+-rw-r--r--  1 runner  staff   7.1M Dec  9 04:53 /Users/runner/work/BangerSaver/BangerSaver/dist/Banger Saver 1.2 Mac Installer.pkg
+-rw-r--r--  1 runner  staff   6.8M Dec  9 04:53 /Users/runner/work/BangerSaver/BangerSaver/dist/Banger Saver 1.2 Mac.zip

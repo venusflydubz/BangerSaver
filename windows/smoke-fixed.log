@@ -1,0 +1,56 @@
+
+   ____    _    _   _  ____ _____ ____    ____    ___     _______ ____
+  | __ )  / \  | \ | |/ ___| ____|  _ \  / ___|  / \ \   / / ____|  _ \
+  |  _ \ / _ \ |  \| | |  _|  _| | |_) | \___ \ / _ \ \ / /|  _| | |_) |
+  | |_) / ___ \| |\  | |_| | |___|  _ <   ___) / ___ \ V / | |___|  _ <
+  |____/_/   \_\_| \_|\____|_____|_| \_\ |____/_/   \_\_/  |_____|_| \_\
+
+  v1.2  -  Rescues Ableton Live projects that say "The document ... is corrupt"
+  Your original file is never changed. Repairs are saved as a new "_fixed" copy.
+  Activated: BSVR-****-****-****-0001
+
+  --------------------------------------------------------------------------
+  Checking: Song_fixed.als
+  Folder:   fixtures\Song Project
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 985 bytes...
+    [ OK  ] Unpacked fine (985 bytes compressed, 8 KB of project data).
+  Reading the project data...
+    [ OK  ] Readable: 322 lines of project data, made with Ableton Live 12.4.16.
+
+  STEP 3 of 9 - Duplicate track / list IDs  (Live's "Non-unique list ids" error)
+    [ OK  ] None. Checked 31 IDs in 13 lists, including all 5 tracks.
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [ OK  ] None. Checked 6 notes in 1 MIDI clips.
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [ OK  ] All 16 IDs are unique, and Live's next-free ID counter is correct.
+
+  STEP 6 of 9 - Track layout (scenes, clip slots, sends)
+    [ OK  ] 5 tracks, 1 return track, 3 scenes - everything lines up.
+
+  STEP 7 of 9 - Look through your Backup folder
+    [SKIP ] Not needed - nothing serious is wrong with this file.
+
+  STEP 8 of 9 - Repair
+    [ OK  ] Nothing to repair.
+
+  STEP 9 of 9 - Double-check the repaired file
+    [SKIP ] Nothing was repaired.
+
+  --------------------------------------------------------------------------
+  RESULT: NO PROBLEMS FOUND
+
+  Banger Saver didn't find any of the problems it knows how to fix. Nothing was changed.
+  If Ableton still won't open this file:
+  1. Try the newest file in the project's Backup folder.
+  2. Send the exact error message and the file to Ableton Support.
+  --------------------------------------------------------------------------

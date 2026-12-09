@@ -1,0 +1,36 @@
+== 0. Serial key lock
+PASS: won't check files before it's activated (exit 3)
+PASS: tells you to activate first
+PASS: nothing written while locked
+PASS: Mac app engine mode is locked too (exit 3)
+PASS: Mac app is told to show the activation screen
+PASS: refuses a made-up key
+PASS: explains a wrong key
+PASS: refuses a half key
+PASS: explains the key format
+PASS: activates with a valid key typed any old way
+PASS: remembers the activation
+PASS: shows the key masked
+== 1. Song.als (duplicate note IDs, like VIBRATE.als) with a Backup folder
+PASS: finds the VIBRATE-style duplicate notes
+PASS: renumbers the A1 note to 18
+PASS: moves the note-ID counter to 19
+PASS: changes only 2 lines
+PASS: finds the newest clean backup
+PASS: result is FIXED
+PASS: Song_fixed.als was written
+PASS: report was written
+== 2. The fixed file checks out clean
+PASS: Song_fixed.als has no problems
+== 3. A whole folder of broken files
+PASS: automation counter fixed
+PASS: cut-off file reported
+PASS: duplicate automation IDs reported, not touched
+PASS: duplicate track IDs fixed
+PASS: names both tracks that share ID 430
+PASS: empty file reported
+PASS: healthy file left alone
+PASS: non-Ableton file reported
+PASS: zeroed file reported
+
+ALL SMOKE TESTS PASSED

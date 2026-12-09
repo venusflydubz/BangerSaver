@@ -1,0 +1,385 @@
+
+   ____    _    _   _  ____ _____ ____    ____    ___     _______ ____
+  | __ )  / \  | \ | |/ ___| ____|  _ \  / ___|  / \ \   / / ____|  _ \
+  |  _ \ / _ \ |  \| | |  _|  _| | |_) | \___ \ / _ \ \ / /|  _| | |_) |
+  | |_) / ___ \| |\  | |_| | |___|  _ <   ___) / ___ \ V / | |___|  _ <
+  |____/_/   \_\_| \_|\____|_____|_| \_\ |____/_/   \_\_/  |_____|_| \_\
+
+  v1.2  -  Rescues Ableton Live projects that say "The document ... is corrupt"
+  Your original file is never changed. Repairs are saved as a new "_fixed" copy.
+  Activated: BSVR-****-****-****-0001
+  Project folder "Broken": found 8 .als files.
+
+  --------------------------------------------------------------------------
+  Checking: Counter Low.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 983 bytes...
+    [ OK  ] Unpacked fine (983 bytes compressed, 8 KB of project data).
+  Reading the project data...
+    [ OK  ] Readable: 322 lines of project data, made with Ableton Live 12.4.16.
+
+  STEP 3 of 9 - Duplicate track / list IDs  (Live's "Non-unique list ids" error)
+    [ OK  ] None. Checked 31 IDs in 13 lists, including all 5 tracks.
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [ OK  ] None. Checked 6 notes in 1 MIDI clips.
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [FOUND] Live's next-free automation ID counter (100) is not above the highest ID in use (1016).
+            This will be fixed.
+
+  STEP 6 of 9 - Track layout (scenes, clip slots, sends)
+    [ OK  ] 5 tracks, 1 return track, 3 scenes - everything lines up.
+
+  STEP 7 of 9 - Look through your Backup folder
+    [NOTE ] No backups of "Counter Low" found in the project's Backup folder.
+
+  STEP 8 of 9 - Repair
+  Writing Counter Low_fixed.als...
+    [FIXED] Saved the repaired copy as: Counter Low_fixed.als
+             - Moved Live's next-free automation ID counter from 100 to 1017.
+
+  STEP 9 of 9 - Double-check the repaired file
+  Re-reading Counter Low_fixed.als from disk and running every check again...
+    [ OK  ] No ID problems left in the repaired file.
+    [ OK  ] Only 1 line changed out of 322. Everything else is byte-for-byte identical to your
+            original: same 5 tracks, 1 MIDI clips and 6 notes.
+
+  --------------------------------------------------------------------------
+  RESULT: FIXED - your banger is saved
+
+  WHAT TO DO NOW
+  1. Open this file in Ableton (it's in the same folder as your original, so all samples are found):
+      Counter Low_fixed.als
+  2. If it opens: save it, then bounce stems and back up the project, just in case.
+     Once you're happy, you can rename it back to your normal name.
+  3. If Ableton still says it's corrupt:
+     try the newest file in the project's Backup folder.
+     You can also send the Banger Saver report and the original file to Ableton Support.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Counter Low.txt
+
+  --------------------------------------------------------------------------
+  Checking: Cut Off.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 490 bytes...
+    [ !!  ] The file is damaged partway through - only 1 KB of it could be unpacked. This usually
+            means the save was interrupted or the file didn't copy completely.
+
+  STEP 3 of 9 - Duplicate track / list IDs
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 6 of 9 - Track layout
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 7 of 9 - Look through your Backup folder
+    [NOTE ] No backups of "Cut Off" found in the project's Backup folder.
+
+  STEP 8 of 9 - Repair
+    [SKIP ] Banger Saver can't rebuild data that is missing from the file.
+
+  STEP 9 of 9 - Double-check the repaired file
+    [SKIP ] Nothing was repaired.
+
+  --------------------------------------------------------------------------
+  RESULT: THE FILE ITSELF IS DAMAGED
+
+  Part of the file is missing or scrambled, so there's nothing for Banger Saver to repair.
+  1. Try the newest file in the project's Backup folder.
+  2. Send the original file to Ableton Support - they can sometimes recover more.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Cut Off.txt
+
+  --------------------------------------------------------------------------
+  Checking: Dup Automation.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 983 bytes...
+    [ OK  ] Unpacked fine (983 bytes compressed, 8 KB of project data).
+  Reading the project data...
+    [ OK  ] Readable: 322 lines of project data, made with Ableton Live 12.4.16.
+
+  STEP 3 of 9 - Duplicate track / list IDs  (Live's "Non-unique list ids" error)
+    [ OK  ] None. Checked 31 IDs in 13 lists, including all 5 tracks.
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [ OK  ] None. Checked 6 notes in 1 MIDI clips.
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [ !!  ] 1 automation ID is used twice. Banger Saver can't fix this safely, because your
+            automation is linked to these IDs.
+             - ID 1001 is used by: AutomationTarget, AutomationTarget
+
+  STEP 6 of 9 - Track layout (scenes, clip slots, sends)
+    [ OK  ] 5 tracks, 1 return track, 3 scenes - everything lines up.
+
+  STEP 7 of 9 - Look through your Backup folder
+    [NOTE ] No backups of "Dup Automation" found in the project's Backup folder.
+
+  STEP 8 of 9 - Repair
+    [SKIP ] Nothing here that Banger Saver can repair safely.
+
+  STEP 9 of 9 - Double-check the repaired file
+    [SKIP ] Nothing was repaired.
+
+  --------------------------------------------------------------------------
+  RESULT: CAN'T BE REPAIRED AUTOMATICALLY
+
+  Banger Saver found a problem (see above) that it can't fix safely. Your original is untouched.
+  1. Try the newest file in the project's Backup folder.
+  2. Send the original file and the Banger Saver report to Ableton Support.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Dup Automation.txt
+
+  --------------------------------------------------------------------------
+  Checking: Dup Track.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 981 bytes...
+    [ OK  ] Unpacked fine (981 bytes compressed, 8 KB of project data).
+  Reading the project data...
+    [ OK  ] Readable: 322 lines of project data, made with Ableton Live 12.4.16.
+
+  STEP 3 of 9 - Duplicate track / list IDs  (Live's "Non-unique list ids" error)
+    [FOUND] 1 duplicate ID:
+             - Track list: the MIDI track "tight drums" and the MIDI track "87 - midi" both use ID
+               430.
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [ OK  ] None. Checked 6 notes in 1 MIDI clips.
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [ OK  ] All 16 IDs are unique, and Live's next-free ID counter is correct.
+
+  STEP 6 of 9 - Track layout (scenes, clip slots, sends)
+    [ OK  ] 5 tracks, 1 return track, 3 scenes - everything lines up.
+
+  STEP 7 of 9 - Look through your Backup folder
+    [NOTE ] No backups of "Dup Track" found in the project's Backup folder.
+
+  STEP 8 of 9 - Repair
+  Writing Dup Track_fixed.als...
+    [FIXED] Saved the repaired copy as: Dup Track_fixed.als
+             - Track list: gave the MIDI track "87 - midi" a new ID (430 -> 431). It shared ID 430
+               with the MIDI track "tight drums".
+
+  STEP 9 of 9 - Double-check the repaired file
+  Re-reading Dup Track_fixed.als from disk and running every check again...
+    [ OK  ] No ID problems left in the repaired file.
+    [ OK  ] Only 1 line changed out of 322. Everything else is byte-for-byte identical to your
+            original: same 5 tracks, 1 MIDI clips and 6 notes.
+    [NOTE ] The MIDI track "87 - midi" got a new internal ID. If another track's "Audio From",
+            "Audio To" or "MIDI From" was set to it, double-check that routing.
+
+  --------------------------------------------------------------------------
+  RESULT: FIXED - your banger is saved
+
+  WHAT TO DO NOW
+  1. Open this file in Ableton (it's in the same folder as your original, so all samples are found):
+      Dup Track_fixed.als
+  2. If it opens: save it, then bounce stems and back up the project, just in case.
+     Once you're happy, you can rename it back to your normal name.
+  3. If Ableton still says it's corrupt:
+     try the newest file in the project's Backup folder.
+     You can also send the Banger Saver report and the original file to Ableton Support.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Dup Track.txt
+
+  --------------------------------------------------------------------------
+  Checking: Empty.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 0 bytes...
+    [ !!  ] The file is completely empty (0 bytes). The save never finished, so there is nothing
+            inside to repair.
+
+  STEP 3 of 9 - Duplicate track / list IDs
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 6 of 9 - Track layout
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 7 of 9 - Look through your Backup folder
+    [NOTE ] No backups of "Empty" found in the project's Backup folder.
+
+  STEP 8 of 9 - Repair
+    [SKIP ] Banger Saver can't rebuild data that is missing from the file.
+
+  STEP 9 of 9 - Double-check the repaired file
+    [SKIP ] Nothing was repaired.
+
+  --------------------------------------------------------------------------
+  RESULT: THE FILE ITSELF IS DAMAGED
+
+  Part of the file is missing or scrambled, so there's nothing for Banger Saver to repair.
+  1. Try the newest file in the project's Backup folder.
+  2. Send the original file to Ableton Support - they can sometimes recover more.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Empty.txt
+
+  --------------------------------------------------------------------------
+  Checking: Healthy.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 985 bytes...
+    [ OK  ] Unpacked fine (985 bytes compressed, 8 KB of project data).
+  Reading the project data...
+    [ OK  ] Readable: 322 lines of project data, made with Ableton Live 12.4.16.
+
+  STEP 3 of 9 - Duplicate track / list IDs  (Live's "Non-unique list ids" error)
+    [ OK  ] None. Checked 31 IDs in 13 lists, including all 5 tracks.
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [ OK  ] None. Checked 6 notes in 1 MIDI clips.
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [ OK  ] All 16 IDs are unique, and Live's next-free ID counter is correct.
+
+  STEP 6 of 9 - Track layout (scenes, clip slots, sends)
+    [ OK  ] 5 tracks, 1 return track, 3 scenes - everything lines up.
+
+  STEP 7 of 9 - Look through your Backup folder
+    [SKIP ] Not needed - nothing serious is wrong with this file.
+
+  STEP 8 of 9 - Repair
+    [ OK  ] Nothing to repair.
+
+  STEP 9 of 9 - Double-check the repaired file
+    [SKIP ] Nothing was repaired.
+
+  --------------------------------------------------------------------------
+  RESULT: NO PROBLEMS FOUND
+
+  Banger Saver didn't find any of the problems it knows how to fix. Nothing was changed.
+  If Ableton still won't open this file:
+  1. Try the newest file in the project's Backup folder.
+  2. Send the exact error message and the file to Ableton Support.
+  --------------------------------------------------------------------------
+
+  --------------------------------------------------------------------------
+  Checking: Not Ableton.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 22 bytes...
+    [ !!  ] This doesn't look like an Ableton Live Set (.als). Live Sets start with a special
+            signature, and this file doesn't have it.
+
+  Pick the .als file inside your project folder (not a sample, preset, or zip).
+
+  --------------------------------------------------------------------------
+  Checking: Zeros.als
+  Folder:   fixtures\Broken
+  Time:     Wed Dec 9 2026, 4:54 AM
+  --------------------------------------------------------------------------
+
+  STEP 1 of 9 - Protect your original file
+    [ OK  ] Your original file is only read, never changed. Any repair is saved as a new file next
+            to it.
+
+  STEP 2 of 9 - Unpack test - is the file itself damaged?
+  Reading 4 KB...
+    [ !!  ] The file is filled with blank data (all zeros). This usually happens when the computer
+            crashed or lost power while saving. There is nothing inside to repair.
+
+  STEP 3 of 9 - Duplicate track / list IDs
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 4 of 9 - Duplicate note IDs inside MIDI clips
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 5 of 9 - Automation & modulation IDs
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 6 of 9 - Track layout
+    [SKIP ] Can't check - the file is damaged (see step 2).
+
+  STEP 7 of 9 - Look through your Backup folder
+    [NOTE ] No backups of "Zeros" found in the project's Backup folder.
+
+  STEP 8 of 9 - Repair
+    [SKIP ] Banger Saver can't rebuild data that is missing from the file.
+
+  STEP 9 of 9 - Double-check the repaired file
+    [SKIP ] Nothing was repaired.
+
+  --------------------------------------------------------------------------
+  RESULT: THE FILE ITSELF IS DAMAGED
+
+  Part of the file is missing or scrambled, so there's nothing for Banger Saver to repair.
+  1. Try the newest file in the project's Backup folder.
+  2. Send the original file to Ableton Support - they can sometimes recover more.
+  --------------------------------------------------------------------------
+  A copy of everything above was saved as: Banger Saver report - Zeros.txt
+
+  SUMMARY
+  Counter Low.als                          FIXED -> Counter Low_fixed.als
+  Cut Off.als                              file is damaged - use a backup
+  Dup Automation.als                       can't be repaired automatically
+  Dup Track.als                            FIXED -> Dup Track_fixed.als
+  Empty.als                                file is damaged - use a backup
+  Healthy.als                              no problems found
+  Not Ableton.als                          not an Ableton Live Set
+  Zeros.als                                file is damaged - use a backup
