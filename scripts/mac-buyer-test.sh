@@ -17,10 +17,12 @@ fail=0
 pass() { echo "PASS: $1"; }
 bad()  { echo "FAIL: $1"; fail=1; }
 note() { echo "NOTE: $1"; }
+# osascript with a time limit: a macOS permission prompt must never stall the test
+osa() { perl -e 'alarm shift; exec @ARGV' 20 osascript "$@"; }
 shot() { screencapture -x "$OUT/$1" 2>/dev/null && echo "screenshot: $1" || echo "screenshot failed: $1"; }
-keys() { osascript -e "tell application \"System Events\" to keystroke \"$1\"" 2>&1; }
-key()  { osascript -e "tell application \"System Events\" to key code $1" 2>&1; }
-front() { osascript -e "tell application \"$1\" to activate" >/dev/null 2>&1; }
+keys() { osa -e "tell application \"System Events\" to keystroke \"$1\"" 2>&1; }
+key()  { osa -e "tell application \"System Events\" to key code $1" 2>&1; }
+front() { osa -e "tell application \"$1\" to activate" >/dev/null 2>&1; }
 LIC="$HOME/Library/Application Support/Banger Saver/license.key"
 APP="/Applications/Banger Saver.app"
 TESTKEY="BSVR-TEST-0000-0000-0001"
@@ -45,10 +47,12 @@ echo "== 2. What a downloaded installer shows (Gatekeeper)"
 cp "$PKG" "$OUT/Downloaded.pkg"
 xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "$OUT/Downloaded.pkg"
 spctl --assess --type install -vv "$OUT/Downloaded.pkg" 2>&1 | sed 's/^/  /'
-open "$OUT/Downloaded.pkg"; sleep 6
+# "open" waits until someone answers macOS's warning, so it runs in the background here.
+open "$OUT/Downloaded.pkg" & opener=$!
+sleep 8
 shot mt-1-gatekeeper.png
-osascript -e 'tell application "System Events" to key code 53' >/dev/null 2>&1   # Esc closes the warning
-killall Installer 2>/dev/null; sleep 2
+kill $opener 2>/dev/null
+killall -9 CoreServicesUIAgent Installer 2>/dev/null; sleep 2
 
 echo
 echo "== 3. The installer's pages"
@@ -59,7 +63,7 @@ pgrep -x Installer >/dev/null && pass "the installer opens" || bad "the installe
 key 36; sleep 2; shot mt-3-installer-license.png          # Continue -> License
 key 36; sleep 2; shot mt-4-installer-agree.png            # Continue -> "Agree?" sheet
 key 36; sleep 2; shot mt-5-installer-install.png          # Agree -> Installation type
-osascript -e 'tell application "Installer" to quit' >/dev/null 2>&1; sleep 1; killall Installer 2>/dev/null
+killall Installer 2>/dev/null; sleep 1; killall -9 Installer 2>/dev/null
 
 echo
 echo "== 4. Install, then first launch of the real (release) app"
@@ -79,7 +83,7 @@ if out="$(keys "bsvr-1234-5678-9abc-defg")" && [ -z "$out" ]; then
 else
   note "this Mac doesn't allow typing by script: $out"
 fi
-osascript -e 'quit app "Banger Saver"' >/dev/null 2>&1; sleep 1; pkill -f "Banger Saver.app/Contents/MacOS" 2>/dev/null; sleep 1
+osa -e 'quit app "Banger Saver"' >/dev/null 2>&1; sleep 1; pkill -f "Banger Saver.app/Contents/MacOS" 2>/dev/null; sleep 1
 
 echo
 echo "== 5. Test copy (test-only key): paste with Cmd+V"
@@ -92,7 +96,7 @@ codesign --force --sign - "$T/Contents/MacOS/banger-saver-engine" && codesign --
 rm -f "$LIC"
 printf '%s' "$TESTKEY" | pbcopy
 open "$T"; sleep 6
-osascript -e 'tell application "System Events" to keystroke "v" using command down' >/dev/null 2>&1; sleep 1
+osa -e 'tell application "System Events" to keystroke "v" using command down' >/dev/null 2>&1; sleep 1
 shot mt-8-pasted.png
 key 36
 for i in $(seq 1 20); do [ -f "$LIC" ] && break; sleep 0.25; done
@@ -111,10 +115,10 @@ open -a "$T" "$OUT/projects/Broken"
 for i in $(seq 1 120); do [ -f "$OUT/projects/Broken/Dup Track_fixed.als" ] && break; sleep 0.5; done
 sleep 8; shot mt-11-folder.png
 [ -f "$OUT/projects/Broken/Dup Track_fixed.als" ] && pass "a whole folder checked" || bad "folder check failed"
-osascript -e 'quit app "Banger Saver"' >/dev/null 2>&1; sleep 2; pkill -f "testapp/Banger Saver.app" 2>/dev/null; sleep 1
+osa -e 'quit app "Banger Saver"' >/dev/null 2>&1; sleep 2; pkill -f "testapp/Banger Saver.app" 2>/dev/null; sleep 1
 open "$T"; sleep 6; shot mt-12-reopened.png
 [ -f "$LIC" ] && pass "reopening keeps the activation" || bad "activation lost after reopening"
-osascript -e 'quit app "Banger Saver"' >/dev/null 2>&1; sleep 1; pkill -f "Banger Saver.app/Contents/MacOS" 2>/dev/null
+osa -e 'quit app "Banger Saver"' >/dev/null 2>&1; sleep 1; pkill -f "Banger Saver.app/Contents/MacOS" 2>/dev/null
 
 echo
 [ $fail -eq 0 ] && echo "ALL MAC BUYER TESTS PASSED" || echo "SOME MAC BUYER TESTS FAILED"
