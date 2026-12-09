@@ -7,6 +7,7 @@ package main
 //   --cli [files]                         console mode (the original step-by-step text)
 //   --no-pause [files]                    console mode without "Press Enter" (tests)
 //   --json [files]                        live events as JSON lines (used by the Mac app)
+//   --activate KEY / --license / --deactivate   serial key tools (print JSON)
 
 import (
 	"bufio"
@@ -19,7 +20,7 @@ import (
 	"time"
 )
 
-const appVersion = "1.1"
+const appVersion = "1.2"
 
 var logo = []string{
 	` ____    _    _   _  ____ _____ ____    ____    ___     _______ ____`,
@@ -190,12 +191,16 @@ func expandInputs(o *out, paths []string) ([]string, string) {
 
 // ---------- Main ----------
 
-type flags struct{ cli, noPause, json bool }
+type flags struct {
+	cli, noPause, json, license, deactivate bool
+	activate                                string
+}
 
 func parseArgs(args []string) ([]string, flags) {
 	var f flags
 	var paths []string
-	for _, a := range args {
+	for i := 0; i < len(args); i++ {
+		a := args[i]
 		switch a {
 		case "--cli":
 			f.cli = true
@@ -203,6 +208,17 @@ func parseArgs(args []string) ([]string, flags) {
 			f.noPause = true
 		case "--json":
 			f.json = true
+		case "--license":
+			f.license = true
+		case "--deactivate":
+			f.deactivate = true
+		case "--activate":
+			if i+1 < len(args) {
+				i++
+				f.activate = args[i]
+			} else {
+				f.activate = " " // empty key: reported as badly formatted
+			}
 		default:
 			if strings.HasPrefix(a, "-psn_") { // old macOS launch argument
 				continue
@@ -217,6 +233,12 @@ func main() {
 	runtime.LockOSThread()
 	paths, f := parseArgs(os.Args[1:])
 	switch {
+	case f.activate != "":
+		activateMain(f.activate)
+	case f.license:
+		licenseMain()
+	case f.deactivate:
+		deactivateMain()
 	case f.json:
 		jsonMain(paths)
 	case hasGUI && !f.cli && !f.noPause:
@@ -261,6 +283,11 @@ func safeProcess(o *out, path string) (r fileResult) {
 
 func jsonMain(paths []string) {
 	o := &out{quiet: true, sink: jsonSink()}
+	if _, ok := currentLicense(); !ok {
+		o.emit(Event{Ev: "locked", Text: lockedMessage})
+		o.emit(Event{Ev: "done"})
+		os.Exit(3)
+	}
 	runAll(o, paths)
 }
 
@@ -283,6 +310,9 @@ func cliMain(args []string, pause bool) {
 	}()
 
 	o.banner()
+	if !cliLicense(o, pause) {
+		return
+	}
 	paths := args
 	if len(paths) == 0 {
 		o.howTo()
@@ -345,4 +375,33 @@ func cliMain(args []string, pause bool) {
 		o.line(cBold, "  Press Enter to close Banger Saver.")
 		readLine()
 	}
+}
+
+// cliLicense makes sure console mode is activated, asking for a key if needed.
+func cliLicense(o *out, interactive bool) bool {
+	if body, ok := currentLicense(); ok {
+		o.line(cGrey, "  Activated: "+maskedKey(body))
+		return true
+	}
+	o.blank()
+	o.say("Banger Saver isn't activated yet.")
+	if !interactive {
+		o.say("Activate it first: open Banger Saver, or run  banger-saver --activate BSVR-XXXX-XXXX-XXXX-XXXX")
+		os.Exit(3)
+	}
+	for tries := 0; tries < 3; tries++ {
+		o.say("Paste the serial key from your purchase email and press Enter:")
+		fmt.Print("  > ")
+		line, ok := readLine()
+		if !ok || strings.TrimSpace(line) == "" {
+			return false
+		}
+		body, err := activateKey(line)
+		if err == nil {
+			o.ok("Activated - thanks for buying Banger Saver! (" + maskedKey(body) + ")")
+			return true
+		}
+		o.bad(err.Error())
+	}
+	return false
 }

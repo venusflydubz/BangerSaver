@@ -1,8 +1,9 @@
 name: Build and test
 
-# Every push to main: unit tests on Linux, Windows and Mac; builds
-# "Banger Saver Windows.zip" and "Banger Saver Mac.zip"; runs both for real on
-# GitHub's Windows and Mac machines; publishes everything to the "builds" branch.
+# Every push to main: unit tests on Linux, Windows and Mac; builds the Windows
+# installer (Setup.exe) and the Mac installer (.pkg); installs and runs both for
+# real on GitHub's Windows and Mac machines (serial key screens included);
+# publishes everything to the builds-windows / builds-mac branches.
 
 on:
   push:
@@ -44,31 +45,47 @@ jobs:
           path: unit-tests-${{ runner.os }}.log
 
   windows:
-    name: Windows build + live test
+    name: Windows build + installer + live test
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Build Banger Saver.exe
+      - name: Build Banger Saver.exe (release) and a test build
         run: |
-          mkdir -p "dist/Banger Saver"
+          VERSION="$(sed -n 's/^const appVersion = "\(.*\)"/\1/p' main.go)"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          mkdir -p "dist/Banger Saver" "test-build"
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w -H windowsgui" -o "dist/Banger Saver/Banger Saver.exe" .
-          cp "docs/HOW TO USE Banger Saver.txt" "dist/Banger Saver/"
-      - name: Zip
+          # Test build: also accepts the automated-test key. Never shipped.
+          CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -tags citest -trimpath -ldflags "-s -w -H windowsgui" -o "test-build/Banger Saver.exe" .
+      - name: Build the installer (NSIS)
         shell: pwsh
-        run: Compress-Archive -Path "dist/Banger Saver" -DestinationPath "dist/Banger Saver Windows.zip"
+        run: |
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            $nsis = "${env:ProgramFiles(x86)}\NSIS"
+            if (-not (Test-Path "$nsis\makensis.exe")) { choco install nsis -y --no-progress | Out-Null }
+            $env:PATH = "$nsis;$env:PATH"
+          }
+          makensis /VERSION
+          makensis /V2 "/DVERSION=$env:VERSION" "/DEXE=$PWD\dist\Banger Saver\Banger Saver.exe" "/DOUTFILE=$PWD\dist\Banger Saver $env:VERSION Setup.exe" installer\windows\BangerSaver.nsi
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          Get-Item "dist\Banger Saver $env:VERSION Setup.exe" | Format-List Name, Length
       - name: Make test projects
         run: |
           go run ./cmd/mkfixtures fixtures
           go run ./cmd/mkfixtures gui-fixtures
-      - name: Smoke test (console mode, every kind of fault)
-        run: scripts/smoke.sh "dist/Banger Saver/Banger Saver.exe" fixtures 2>&1 | tee windows-smoke.log
-      - name: Window test (every screen, with screenshots)
+      - name: Smoke test (serial key lock + every kind of fault)
+        run: scripts/smoke.sh "test-build/Banger Saver.exe" fixtures 2>&1 | tee windows-smoke.log
+      - name: Window test (activation + every screen, with screenshots)
         if: always()
         shell: pwsh
-        run: ./scripts/windows-gui-test.ps1 -Exe "dist/Banger Saver/Banger Saver.exe" -Fixtures gui-fixtures
+        run: ./scripts/windows-gui-test.ps1 -Exe "test-build/Banger Saver.exe" -Fixtures gui-fixtures
+      - name: Installer test (install, check, open, uninstall)
+        if: always()
+        shell: pwsh
+        run: ./scripts/windows-installer-test.ps1 -Setup "dist/Banger Saver $env:VERSION Setup.exe" -Version $env:VERSION
       - name: Publish Windows results (builds-windows branch)
         if: always()
         env:
@@ -76,7 +93,7 @@ jobs:
         run: |
           mkdir -p pub
           cp -f *.log *.png pub/ 2>/dev/null || true
-          cp -f "dist/Banger Saver Windows.zip" pub/ 2>/dev/null || true
+          cp -f dist/*Setup.exe pub/ 2>/dev/null || true
           cd pub
           printf 'commit: %s\nrun: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > BUILD-INFO.txt
           git init -q -b builds-windows
@@ -90,57 +107,70 @@ jobs:
         with:
           name: windows
           path: |
-            dist/Banger Saver Windows.zip
+            dist/*Setup.exe
             *.log
             *.png
 
   mac:
-    name: Mac build + live test
+    name: Mac build + installer + live test
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24"
-      - name: Build the checker engine (Apple Silicon + Intel in one file)
+      - name: Build the app and installer with the Mac kit script, then install it
         run: |
-          mkdir -p build
-          CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath -ldflags "-s -w" -o build/bs-arm64 .
-          CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o build/bs-amd64 .
-          lipo -create -output build/banger-saver build/bs-arm64 build/bs-amd64
-          codesign --force --sign - build/banger-saver
-          lipo -info build/banger-saver
-      - name: Build Banger Saver.app
+          mac/build-mac-release.sh --install 2>&1 | tee mac-build.log
+          exit ${PIPESTATUS[0]}
+      - name: Installed app (release build) - first launch
         run: |
-          mkdir -p "dist/Banger Saver"
-          mac/build-app.sh build/banger-saver "dist/Banger Saver/Banger Saver.app"
-          cp "docs/HOW TO USE Banger Saver Mac.txt" "dist/Banger Saver/"
-          plutil -p "dist/Banger Saver/Banger Saver.app/Contents/Info.plist"
-      - name: Zip
-        run: cd dist && ditto -c -k --sequesterRsrc --keepParent "Banger Saver" "Banger Saver Mac.zip"
+          {
+            APP="/Applications/Banger Saver.app"
+            plutil -p "$APP/Contents/Info.plist" | grep -E "CFBundleShortVersionString|CFBundleVersion"
+            lipo -info "$APP/Contents/MacOS/Banger Saver" "$APP/Contents/MacOS/banger-saver-engine"
+            pkgutil --pkg-info com.venusflydubz.bangersaver
+            if "$APP/Contents/MacOS/banger-saver-engine" --activate BSVR-TEST-0000-0000-0001; then echo "FAIL: release build accepts the test key"; exit 1; else echo "PASS: release build refuses the automated-test key"; fi
+            rm -f "$HOME/Library/Application Support/Banger Saver/license.key"
+            open "$APP"; sleep 7
+            screencapture -x mac-6-installed.png && echo "screenshot: mac-6-installed.png"
+            pgrep -f "/Applications/Banger Saver.app/Contents/MacOS/Banger Saver" >/dev/null && echo "PASS: installed app opens" || { echo "FAIL: installed app didn't open"; exit 1; }
+            osascript -e 'quit app "Banger Saver"' || true; sleep 1
+            pkill -f "/Applications/Banger Saver.app/Contents/MacOS" || true
+          } 2>&1 | tee mac-installed.log
+          exit ${PIPESTATUS[0]}
+      - name: Build the test engine and a test copy of the app
+        run: |
+          mkdir -p build testapp
+          for a in arm64 amd64; do CGO_ENABLED=0 GOOS=darwin GOARCH=$a go build -tags citest -trimpath -ldflags "-s -w" -o build/t-$a .; done
+          lipo -create -output build/banger-saver-test build/t-arm64 build/t-amd64
+          codesign --force --sign - build/banger-saver-test
+          ditto "/Applications/Banger Saver.app" "testapp/Banger Saver.app"
+          cp build/banger-saver-test "testapp/Banger Saver.app/Contents/MacOS/banger-saver-engine"
+          codesign --force --sign - "testapp/Banger Saver.app"
       - name: Make test projects
         run: |
           go run ./cmd/mkfixtures fixtures
           go run ./cmd/mkfixtures gui-fixtures
-      - name: Smoke test (engine, every kind of fault)
-        run: scripts/smoke.sh build/banger-saver fixtures 2>&1 | tee mac-smoke.log
-      - name: App test (straight out of the zip, every screen with screenshots)
+      - name: Smoke test (serial key lock + every kind of fault)
+        run: scripts/smoke.sh build/banger-saver-test fixtures 2>&1 | tee mac-smoke.log
+      - name: App test (activation + every screen, with screenshots)
         if: always()
-        run: |
-          rm -rf unzipped && mkdir unzipped
-          ditto -x -k "dist/Banger Saver Mac.zip" unzipped
-          scripts/mac-app-test.sh "unzipped/Banger Saver/Banger Saver.app" gui-fixtures 2>&1 | tee mac-app.log
+        run: scripts/mac-app-test.sh "testapp/Banger Saver.app" gui-fixtures 2>&1 | tee mac-app.log
       - name: Gatekeeper report (what a downloaded copy sees)
         if: always()
         run: |
           {
             sw_vers
             echo "--- spctl status"; spctl --status 2>&1 || true
-            rm -rf qtest && mkdir qtest && ditto -x -k "dist/Banger Saver Mac.zip" qtest
-            xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" "qtest/Banger Saver/Banger Saver.app"
-            echo "--- assessment of a downloaded copy"; spctl --assess --type execute -vv "qtest/Banger Saver/Banger Saver.app" 2>&1 || true
-            echo "--- signature"; codesign -dv --verbose=2 "qtest/Banger Saver/Banger Saver.app" 2>&1 || true
+            PKG="$(ls dist/*Installer.pkg | head -1)"
+            cp "$PKG" qtest.pkg
+            xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;" qtest.pkg
+            echo "--- installer package, as downloaded"; spctl --assess --type install -vv qtest.pkg 2>&1 || true
+            pkgutil --check-signature qtest.pkg 2>&1 || true
+            echo "--- installed app"; spctl --assess --type execute -vv "/Applications/Banger Saver.app" 2>&1 || true
+            xattr -l "/Applications/Banger Saver.app" 2>&1 || true
           } | tee mac-gatekeeper.log
       - name: Publish Mac results (builds-mac branch)
         if: always()
@@ -149,7 +179,7 @@ jobs:
         run: |
           mkdir -p pub
           cp -f *.log *.png pub/ 2>/dev/null || true
-          cp -f "dist/Banger Saver Mac.zip" pub/ 2>/dev/null || true
+          cp -f dist/*.pkg dist/*Mac.zip pub/ 2>/dev/null || true
           cd pub
           printf 'commit: %s\nrun: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > BUILD-INFO.txt
           git init -q -b builds-mac
@@ -163,7 +193,8 @@ jobs:
         with:
           name: mac
           path: |
-            dist/Banger Saver Mac.zip
+            dist/*.pkg
+            dist/*Mac.zip
             *.log
             *.png
 

@@ -156,7 +156,8 @@ type guiApp struct {
 	fTitle, fHead, fBody, fBodyB, fSmall, fSmallB, fBtn, fStep *font
 	logoStacked, logoWide                                      *image
 	cache                                                      map[string]*image
-	cursorArrow, cursorHand                                    uintptr
+	cursorArrow, cursorHand, cursorIBeam                       uintptr
+	act                                                        activation
 }
 
 var theApp *guiApp
@@ -182,6 +183,9 @@ func guiMain(paths []string) {
 	a.logoWide = loadPNG(pngLogoWide)
 	a.cursorArrow, _, _ = pLoadCursorW.Call(0, 32512)
 	a.cursorHand, _, _ = pLoadCursorW.Call(0, 32649)
+	a.cursorIBeam, _, _ = pLoadCursorW.Call(0, 32513)
+	licKey, licensed := currentLicense()
+	a.act.key = licKey
 
 	hInst, _, _ := pGetModuleHandleW.Call(0)
 	className, _ := syscall.UTF16PtrFromString("BangerSaverWindow")
@@ -217,7 +221,7 @@ func guiMain(paths []string) {
 	w, h := windowSize(dpi)
 	x, y := centerOnWorkArea(w, h)
 	hwnd, _, _ := pCreateWindowExW.Call(wsExAcceptFile, uintptr(unsafe.Pointer(className)), uintptr(unsafe.Pointer(title)),
-		wsCaptionStyle, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, hInst, 0)
+		wsCaptionStyle|wsClipChildren, uintptr(x), uintptr(y), uintptr(w), uintptr(h), 0, 0, hInst, 0)
 	if hwnd == 0 {
 		cliMain(paths, true)
 		return
@@ -229,12 +233,18 @@ func guiMain(paths []string) {
 		}
 	}
 	a.darkTitleBar()
+	a.createKeyBox(hInst)
 	pDragAcceptFiles.Call(hwnd, 1)
 	pShowWindow.Call(hwnd, 1)
 	pUpdateWindow.Call(hwnd)
 	pSetForegroundWindow.Call(hwnd)
 
-	if len(paths) > 0 { // files dropped onto Banger Saver.exe
+	switch {
+	case !licensed:
+		a.phase = phaseActivate
+		a.act.pending = paths
+		a.showKeyBox(true)
+	case len(paths) > 0: // files dropped onto Banger Saver.exe
 		a.start(paths)
 	}
 
@@ -251,6 +261,9 @@ func guiMain(paths []string) {
 		r, _, _ := pGetMessageW.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
 		if int32(r) <= 0 {
 			break
+		}
+		if a.keyBoxKey(msg.hwnd, msg.message, msg.wParam) {
+			continue
 		}
 		pTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))
 		pDispatchMessageW.Call(uintptr(unsafe.Pointer(&msg)))
@@ -303,6 +316,7 @@ func (a *guiApp) darkTitleBar() {
 func (a *guiApp) applyDpi(dpi uint32, suggested *rect) {
 	a.scale = float32(dpi) / 96
 	a.cache = map[string]*image{}
+	a.layoutKeyBox()
 	if suggested != nil {
 		pSetWindowPos.Call(a.hwnd, 0, uintptr(suggested.left), uintptr(suggested.top),
 			uintptr(suggested.right-suggested.left), uintptr(suggested.bottom-suggested.top), 0x0014 /*NOZORDER|NOACTIVATE*/)
@@ -317,6 +331,9 @@ func (a *guiApp) invalidate() { pInvalidateRect.Call(a.hwnd, 0, 0) }
 
 func wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	a := theApp
+	if r, ok := a.keyBoxMessage(uint32(msg), wParam, lParam); ok {
+		return r
+	}
 	switch msg {
 	case wmEraseBkgnd:
 		return 1
@@ -349,7 +366,9 @@ func wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 		return 0
 	case wmSetCursor:
 		if uint16(lParam&0xFFFF) == 1 /*HTCLIENT*/ {
-			if a.hover != "" {
+			if a.hover == "field" {
+				pSetCursor.Call(a.cursorIBeam)
+			} else if a.hover != "" {
 				pSetCursor.Call(a.cursorHand)
 			} else {
 				pSetCursor.Call(a.cursorArrow)
@@ -374,7 +393,7 @@ func wndProc(hwnd, msg, wParam, lParam uintptr) uintptr {
 	case wmKeyDown:
 		ctrl, _, _ := pGetKeyState.Call(0x11)
 		switch {
-		case wParam == 'O' && int16(ctrl) < 0 && a.phase != phaseRunning:
+		case wParam == 'O' && int16(ctrl) < 0 && (a.phase == phaseHome || a.phase == phaseResult):
 			a.action("choose")
 		case wParam == 0x0D: // Enter
 			a.action(a.primaryAction())
@@ -423,7 +442,7 @@ func (a *guiApp) hit(x, y float32) string {
 // ---------- Running the checker ----------
 
 func (a *guiApp) start(paths []string) {
-	if a.phase == phaseRunning || len(paths) == 0 {
+	if a.phase == phaseRunning || a.phase == phaseActivate || len(paths) == 0 {
 		return
 	}
 	a.phase = phaseRunning
@@ -559,13 +578,24 @@ func (a *guiApp) dropped(hDrop uintptr) {
 		paths = append(paths, syscall.UTF16ToString(buf))
 	}
 	pDragFinish.Call(hDrop)
-	if a.phase != phaseRunning {
+	switch a.phase {
+	case phaseActivate:
+		a.act.pending = paths
+		a.invalidate()
+	case phaseActivated:
+		a.act.pending = paths
+		a.activateAction("continue")
+	case phaseHome, phaseResult:
 		a.start(paths)
 	}
 }
 
 func (a *guiApp) primaryAction() string {
 	switch a.phase {
+	case phaseActivate:
+		return "activate"
+	case phaseActivated:
+		return "continue"
 	case phaseHome:
 		return "choose"
 	case phaseResult:
@@ -595,6 +625,10 @@ func (a *guiApp) action(id string) {
 	var r fileResult
 	if len(a.results) > 0 {
 		r = a.results[0]
+	}
+	if a.phase == phaseActivate || a.phase == phaseActivated {
+		a.activateAction(id)
+		return
 	}
 	switch {
 	case id == "choose" || id == "dropzone":
@@ -668,6 +702,10 @@ func (a *guiApp) paint(hwnd uintptr) {
 	a.buttons = a.buttons[:0]
 	a.drawBackground(c)
 	switch a.phase {
+	case phaseActivate:
+		a.drawActivate(c)
+	case phaseActivated:
+		a.drawActivated(c)
 	case phaseHome:
 		a.drawHome(c)
 	case phaseRunning:
@@ -896,8 +934,8 @@ func (a *guiApp) drawHome(c *canvas) {
 	c.strokeChamfer(40, fy+4, 10, 8, 2, lp)
 	c.arc(45, fy+4, 3.2, 180, 180, lp)
 	delPen(lp)
-	c.text("Your original file is never changed. Repairs are saved as a new “_fixed” copy next to it.", a.fSmall, colSteel, 58, fy-2, 640, 20, textOpts{})
-	c.text("v"+appVersion, a.fSmall, colSteel, winW-140, fy-2, 100, 20, textOpts{align: alignFar})
+	c.text("Your original file is never changed. Repairs are saved as a new “_fixed” copy next to it.", a.fSmall, colSteel, 58, fy-2, 600, 20, textOpts{})
+	c.text("Activated  ·  v"+appVersion, a.fSmall, colSteel, winW-240, fy-2, 200, 20, textOpts{align: alignFar})
 }
 
 func (a *guiApp) header(c *canvas) {

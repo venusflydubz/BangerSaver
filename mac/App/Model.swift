@@ -1,4 +1,5 @@
 import AppKit
+import CryptoKit
 import Foundation
 import UniformTypeIdentifiers
 
@@ -38,7 +39,7 @@ struct EngineEvent: Decodable {
     var result: FileResult?
 }
 
-enum Phase { case home, running, result }
+enum Phase { case activate, activated, home, running, result }
 
 struct StepView {
     var status = "pending" // pending running ok fixed note found bad skip
@@ -68,6 +69,13 @@ final class Model: ObservableObject {
     @Published var results: [FileResult] = []
     @Published var notice = ""
     @Published var dropHover = false
+    // Serial key activation
+    @Published var keyText = ""
+    @Published var keyError = ""
+    @Published var maskedKey = ""
+    @Published var pending: [URL] = []   // files dropped before activating
+    private var locked = false
+    private var lastURLs: [URL] = []
 
     private var queue: [EngineEvent] = []
     private var lastStep = Date.distantPast
@@ -86,7 +94,7 @@ final class Model: ObservableObject {
     // MARK: Starting a check
 
     func choose() {
-        guard phase != .running else { return }
+        guard phase == .home || phase == .result else { return }
         let panel = NSOpenPanel()
         panel.title = "Banger Saver - pick the Ableton Live Set (.als) that won't open"
         panel.message = "Pick the .als file (or your whole project folder) that Ableton says is corrupt."
@@ -121,7 +129,17 @@ final class Model: ObservableObject {
     }
 
     func run(_ urls: [URL]) {
-        guard phase != .running, !urls.isEmpty else { return }
+        guard !urls.isEmpty else { return }
+        if phase == .activate {
+            pending = urls
+            return
+        }
+        if phase == .activated {
+            pending = urls
+            continueAfterActivation()
+            return
+        }
+        guard phase != .running else { return }
         guard let engine = enginePath() else {
             notice = "Banger Saver's checker is missing from the app. Please download Banger Saver again."
             return
@@ -138,6 +156,8 @@ final class Model: ObservableObject {
         steps = Array(repeating: StepView(), count: 10)
         lastStep = .distantPast
         sawDone = false
+        locked = false
+        lastURLs = urls
         buffer = Data()
 
         let p = Process()
@@ -171,7 +191,15 @@ final class Model: ObservableObject {
 
     // The checker is copied once into Application Support and run from there,
     // so it works the same whether or not the app was downloaded from the web.
+    private var engineCache: String?
+
     private func enginePath() -> String? {
+        if let p = engineCache, FileManager.default.isExecutableFile(atPath: p) { return p }
+        engineCache = makeEnginePath()
+        return engineCache
+    }
+
+    private func makeEnginePath() -> String? {
         guard let src = Bundle.main.url(forAuxiliaryExecutable: "banger-saver-engine") else { return nil }
         let fm = FileManager.default
         guard let support = try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true) else {
@@ -180,15 +208,20 @@ final class Model: ObservableObject {
         let dir = support.appendingPathComponent("Banger Saver", isDirectory: true)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let version = (Bundle.main.infoDictionary?["CFBundleVersion"] as? String) ?? "0"
-        let size = ((try? fm.attributesOfItem(atPath: src.path))?[.size] as? NSNumber)?.intValue ?? 0
-        let dst = dir.appendingPathComponent("engine-\(version)-\(size)")
+        guard let data = try? Data(contentsOf: src) else { return src.path }
+        // Named by its contents, so an updated engine is never mixed up with an old copy.
+        let digest = SHA256.hash(data: data).prefix(6).map { String(format: "%02x", $0) }.joined()
+        let dst = dir.appendingPathComponent("engine-\(version)-\(digest)")
         if !fm.isExecutableFile(atPath: dst.path) {
-            guard let data = try? Data(contentsOf: src) else { return src.path }
             do {
                 try data.write(to: dst, options: .atomic)
                 try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dst.path)
             } catch {
                 return src.path
+            }
+            // Tidy up copies from older versions.
+            for f in (try? fm.contentsOfDirectory(atPath: dir.path)) ?? [] where f.hasPrefix("engine-") && f != dst.lastPathComponent {
+                try? fm.removeItem(at: dir.appendingPathComponent(f))
             }
         }
         return dst.path
@@ -282,9 +315,16 @@ final class Model: ObservableObject {
             }
         case "none":
             notice = e.text ?? ""
+        case "locked":
+            locked = true
         case "done":
             timer?.invalidate()
             timer = nil
+            if locked {
+                pending = lastURLs
+                phase = .activate
+                return
+            }
             phase = results.isEmpty ? .home : .result
             NSApp.activate(ignoringOtherApps: true)
         default:
@@ -323,5 +363,77 @@ final class Model: ObservableObject {
         guard i < results.count else { return }
         let r = results[i]
         if let f = r.fixedPath { reveal(f) } else if let rp = r.reportPath { open(rp) } else { reveal(r.path) }
+    }
+
+    // MARK: Serial key
+
+    private struct LicenseStatus: Decodable {
+        var ok: Bool
+        var activated: Bool
+        var key: String?
+        var error: String?
+    }
+
+    // Runs the engine's licence tools (--license / --activate KEY). They are
+    // quick: one key check, no network.
+    private func license(_ args: [String]) -> LicenseStatus? {
+        guard let engine = enginePath() else { return nil }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: engine)
+        p.arguments = args
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        let line = data.split(separator: 0x0A).last.map { Data($0) } ?? data
+        return try? JSONDecoder().decode(LicenseStatus.self, from: line)
+    }
+
+    /// Called once at launch: shows the activation screen if this Mac isn't activated yet.
+    func checkLicense() {
+        if let st = license(["--license"]), st.activated {
+            maskedKey = st.key ?? ""
+            if phase == .activate { phase = .home }
+        } else {
+            phase = .activate
+        }
+    }
+
+    func activate() {
+        let key = keyText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if key.isEmpty {
+            keyError = "Type or paste your serial key first."
+            return
+        }
+        guard let st = license(["--activate", key]) else {
+            keyError = "Banger Saver's checker is missing from the app. Please download Banger Saver again."
+            return
+        }
+        if st.ok && st.activated {
+            maskedKey = st.key ?? ""
+            keyError = ""
+            keyText = ""
+            phase = .activated
+        } else {
+            keyError = st.error ?? "That key isn't valid."
+        }
+    }
+
+    func pasteKey() {
+        if let s = NSPasteboard.general.string(forType: .string) {
+            keyText = s.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            keyError = ""
+        }
+    }
+
+    func continueAfterActivation() {
+        phase = .home
+        if !pending.isEmpty {
+            let urls = pending
+            pending = []
+            run(urls)
+        }
     }
 }

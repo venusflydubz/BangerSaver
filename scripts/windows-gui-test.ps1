@@ -1,6 +1,10 @@
 # Live test of the Banger Saver window on a real Windows machine (GitHub Actions).
+# Needs a TEST build (go build -tags citest), which accepts BSVR-TEST-0000-0000-0001.
 # Screenshots every screen:
-#   win-1-home.png     double-click: the home screen with the drop zone
+#   win-0a-activate.png    first launch: "Activate Banger Saver"
+#   win-0b-wrong-key.png   a wrong key typed in: the error
+#   win-0c-activated.png   the test key: "You're activated!"
+#   win-1-home.png     then: the home screen with the drop zone
 #   win-2-picker.png   Ctrl+O: the Windows file picker
 #   win-3-result.png   a file dropped on Banger Saver.exe: the result screen
 #   win-4-running.png  a whole project folder: the live checklist
@@ -72,12 +76,36 @@ function Front($p) {
 $exePath = (Resolve-Path $Exe).Path
 $fail = 0
 
-# 1. Double-click -> home screen
+# A fresh, not-yet-activated computer
+$env:BANGERSAVER_LICENSE_DIR = Join-Path $PWD "license-gui"
+Remove-Item -Recurse -Force $env:BANGERSAVER_LICENSE_DIR -ErrorAction SilentlyContinue
+$licFile = Join-Path $env:BANGERSAVER_LICENSE_DIR "license.key"
+
+# 0. First launch -> activation screen
 $p = Start-Process -FilePath $exePath -PassThru
 $t = WaitTitle $p "^Banger Saver$" 20
 Start-Sleep -Seconds 2
-Shot "win-1-home.png"
+Shot "win-0a-activate.png"
 if ($t -match "^Banger Saver$") { Log "PASS: double-click opens the Banger Saver window" } else { Log "FAIL: no Banger Saver window ($t)"; $fail = 1 }
+
+Front $p
+Start-Sleep -Milliseconds 700
+[System.Windows.Forms.SendKeys]::SendWait("bsvr-zzzz-zzzz-zzzz-zzzz{ENTER}")
+Start-Sleep -Milliseconds 1200
+Shot "win-0b-wrong-key.png"
+if (Test-Path $licFile) { Log "FAIL: a wrong key activated Banger Saver"; $fail = 1 } else { Log "PASS: a wrong key is refused" }
+
+# The wrong key is left selected, so typing replaces it.
+[System.Windows.Forms.SendKeys]::SendWait("BSVR-TEST-0000-0000-0001{ENTER}")
+for ($i = 0; $i -lt 20; $i++) { if (Test-Path $licFile) { break }; Start-Sleep -Milliseconds 250 }
+Start-Sleep -Milliseconds 800
+Shot "win-0c-activated.png"
+if (Test-Path $licFile) { Log "PASS: typing the key and pressing Enter activates Banger Saver" } else { Log "FAIL: the key box didn't activate"; $fail = 1 }
+
+# 1. Enter -> home screen
+[System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+Start-Sleep -Milliseconds 1500
+Shot "win-1-home.png"
 
 # 2. Ctrl+O -> the Windows file picker
 Front $p

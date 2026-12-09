@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"bangersaver/internal/fixtures"
+	"bangersaver/internal/license"
 )
 
 func analyzeXML(t *testing.T, xml string) *Analysis {
@@ -225,5 +226,77 @@ func TestTypedPaths(t *testing.T) {
 		if got := splitShellWords(`/a\ b/c.als "/d e/f.als"`); len(got) != 2 || got[0] != "/a b/c.als" || got[1] != "/d e/f.als" {
 			t.Fatalf("two paths: %q", got)
 		}
+	}
+}
+
+// ---------- Serial keys ----------
+
+func TestKeyNormalize(t *testing.T) {
+	want := "ABCD2345EFGH6789"
+	for _, in := range []string{"BSVR-ABCD-2345-EFGH-6789", "bsvr abcd 2345 efgh 6789", "ABCD2345EFGH6789", " abcd-2345-efgh-6789 "} {
+		if got, ok := license.Normalize(in); !ok || got != want {
+			t.Errorf("Normalize(%q) = %q, %v", in, got, ok)
+		}
+	}
+	// O, I and L are read as 0, 1, 1.
+	if got, _ := license.Normalize("BSVR-OOOO-IIII-LLLL-0000"); got != "0000111111110000" {
+		t.Errorf("typo mapping: %q", got)
+	}
+	for _, bad := range []string{"", "BSVR-1234", "BSVR-ABCD-2345-EFGH-6789-XXXX", "hello world"} {
+		if _, ok := license.Normalize(bad); ok {
+			t.Errorf("Normalize(%q) should fail", bad)
+		}
+	}
+	if license.Format(want) != "BSVR-ABCD-2345-EFGH-6789" || license.Mask(want) != "BSVR-****-****-****-6789" {
+		t.Error("Format/Mask")
+	}
+}
+
+func TestBuiltInKeyList(t *testing.T) {
+	if len(validKeys) < 100000 {
+		t.Fatalf("only %d key fingerprints built in", len(validKeys))
+	}
+	for i := 1; i < len(validKeys); i++ {
+		if bytes.Compare(validKeys[i][:], validKeys[i-1][:]) <= 0 {
+			t.Fatal("fingerprints not sorted/unique")
+		}
+	}
+	// The CI test key must never work in a release build.
+	if _, err := checkKey("BSVR-TEST-0000-0000-0001"); err != errKeyUnknown {
+		t.Fatalf("release build accepts the CI test key: %v", err)
+	}
+}
+
+func TestActivation(t *testing.T) {
+	t.Setenv("BANGERSAVER_LICENSE_DIR", t.TempDir())
+	body := "K7M2Q9XZ4H8RTW3N"
+	saved := validKeys
+	defer func() { validKeys = saved }()
+	validKeys = append(license.Set{}, saved...)
+	validKeys.Add(license.Hash(body))
+
+	if _, ok := currentLicense(); ok {
+		t.Fatal("activated before entering a key")
+	}
+	if _, err := activateKey("BSVR-1234"); err != errKeyFormat {
+		t.Fatalf("short key: %v", err)
+	}
+	if _, err := activateKey("BSVR-ZZZZ-ZZZZ-ZZZZ-ZZZZ"); err != errKeyUnknown {
+		t.Fatalf("unknown key: %v", err)
+	}
+	if _, err := activateKey("bsvr k7m2 q9xz 4h8r tw3n"); err != nil {
+		t.Fatalf("valid key rejected: %v", err)
+	}
+	if got, ok := currentLicense(); !ok || got != body {
+		t.Fatal("activation not remembered")
+	}
+	// A tampered license file is not accepted.
+	os.WriteFile(licenseFile(), []byte("BSVR-ZZZZ-ZZZZ-ZZZZ-ZZZZ"), 0o600)
+	if _, ok := currentLicense(); ok {
+		t.Fatal("tampered license accepted")
+	}
+	deactivate()
+	if _, ok := currentLicense(); ok {
+		t.Fatal("still activated after deactivate")
 	}
 }

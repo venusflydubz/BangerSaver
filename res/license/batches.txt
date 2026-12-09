@@ -1,0 +1,2 @@
+test             5 keys  made 2026-12-08
+sale-001    100000 keys  made 2026-12-08

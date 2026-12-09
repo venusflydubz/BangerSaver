@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Banger Saver Mac installer layout. @VERSION@ and @BACKGROUND@ are filled in by mac/build-mac-release.sh -->
+<installer-gui-script minSpecVersion="2">
+    <title>Banger Saver @VERSION@</title>
+    <organization>com.venusflydubz</organization>
+    <domains enable_localSystem="true" enable_currentUserHome="false" enable_anywhere="false"/>
+    <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="12.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <background file="@BACKGROUND@" alignment="bottomleft" scaling="none"/>
+    <background-darkAqua file="@BACKGROUND@" alignment="bottomleft" scaling="none"/>
+    <welcome file="welcome.html" mime-type="text/html"/>
+    <license file="License.txt" mime-type="text/plain"/>
+    <conclusion file="conclusion.html" mime-type="text/html"/>
+    <choices-outline>
+        <line choice="default">
+            <line choice="com.venusflydubz.bangersaver"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="com.venusflydubz.bangersaver" visible="false">
+        <pkg-ref id="com.venusflydubz.bangersaver"/>
+    </choice>
+    <pkg-ref id="com.venusflydubz.bangersaver" version="@VERSION@" onConclusion="none">BangerSaver-app.pkg</pkg-ref>
+</installer-gui-script>

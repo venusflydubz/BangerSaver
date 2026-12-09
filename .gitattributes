@@ -5,3 +5,7 @@ docs/*.txt text eol=crlf
 *.png binary
 *.ico binary
 *.icns binary
+installer/*.txt text eol=crlf
+*.bmp binary
+*.bin binary
+*.pkg binary

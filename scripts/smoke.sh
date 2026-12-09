@@ -10,6 +10,27 @@ bad()  { echo "FAIL: $1"; fail=1; }
 # Long report lines wrap, so search the log with all line breaks flattened.
 has()  { tr -s ' \r\n' '   ' < "$1" | grep -qE -- "$2" && pass "$3" || bad "$3   (expected: $2)"; }
 
+# Needs a TEST build (go build -tags citest), which also accepts BSVR-TEST-0000-0000-0001.
+echo "== 0. Serial key lock"
+export BANGERSAVER_LICENSE_DIR="$(pwd -W 2>/dev/null || pwd)/license-smoke"
+rm -rf license-smoke
+before="$(ls -R "$FIX" | wc -l)"
+"$BIN" --no-pause "$FIX/Song Project/Song.als" > smoke-locked.log 2>&1; code=$?
+[ $code -eq 3 ] && pass "won't check files before it's activated (exit 3)" || bad "ran without a key (exit $code)"
+has smoke-locked.log "isn't activated yet" "tells you to activate first"
+[ "$(ls -R "$FIX" | wc -l)" = "$before" ] && pass "nothing written while locked" || bad "wrote a file while locked"
+"$BIN" --json "$FIX/Song Project/Song.als" > smoke-locked.json 2>&1; code=$?
+[ $code -eq 3 ] && pass "Mac app engine mode is locked too (exit 3)" || bad "--json ran without a key (exit $code)"
+has smoke-locked.json '"ev":"locked"' "Mac app is told to show the activation screen"
+"$BIN" --activate BSVR-ZZZZ-ZZZZ-ZZZZ-ZZZZ > smoke-key.log 2>&1 && bad "accepted a made-up key" || pass "refuses a made-up key"
+has smoke-key.log "That key isn't valid" "explains a wrong key"
+"$BIN" --activate "BSVR-12" > smoke-key.log 2>&1 && bad "accepted a half key" || pass "refuses a half key"
+has smoke-key.log "Keys look like BSVR-XXXX-XXXX-XXXX-XXXX" "explains the key format"
+"$BIN" --activate "bsvr test 0000 0000 0001" > smoke-key.log 2>&1 && pass "activates with a valid key typed any old way" || bad "valid key refused"
+"$BIN" --license > smoke-key.log 2>&1
+has smoke-key.log '"activated":true' "remembers the activation"
+has smoke-key.log 'BSVR-\*\*\*\*-\*\*\*\*-\*\*\*\*-0001' "shows the key masked"
+
 echo "== 1. Song.als (duplicate note IDs, like VIBRATE.als) with a Backup folder"
 "$BIN" --no-pause "$FIX/Song Project/Song.als" > smoke-song.log 2>&1 || bad "exit code $?"
 has smoke-song.log "notes C#1 and A1 share note ID 15" "finds the VIBRATE-style duplicate notes"

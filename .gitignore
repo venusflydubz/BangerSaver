@@ -8,3 +8,6 @@
 /*.png
 /banger-saver
 /Banger Saver.exe
+# Plain serial keys must never be committed.
+/private-keys/
+*.keys.txt

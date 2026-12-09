@@ -1,5 +1,5 @@
 ==============================================================================
-  BANGER SAVER v1.1 for Mac  -  How to use
+  BANGER SAVER v1.2 for Mac  -  How to use
   Rescues Ableton Live projects that say:
   'The document "....als" is corrupt.'
 ==============================================================================
@@ -14,27 +14,35 @@ Works on macOS 12 Monterey or newer, on Apple Silicon (M1-M4) and Intel Macs.
 
 
 ------------------------------------------------------------------------------
- FIRST TIME ONLY
+ FIRST TIME ONLY  -  install and activate
 ------------------------------------------------------------------------------
 
-1. Double-click "Banger Saver Mac.zip" to unzip it (your browser may have
-   done this already). You get a folder called "Banger Saver".
+1. Double-click "Banger Saver 1.2 Mac Installer.pkg".
 
-2. Drag "Banger Saver" (the app) into your Applications folder.
+   macOS will say it can't be opened, or that Apple can't check it for
+   malicious software. That's normal for apps that aren't from the App
+   Store or a paid Apple developer account. Click "Done" (or "OK").
 
-3. Double-click Banger Saver in Applications. macOS will say it can't be
-   opened, or that Apple can't check it for malicious software. That's
-   normal for apps that aren't from the App Store or a paid Apple developer
-   account. Click "Done" (or "OK").
-
-4. Open System Settings > Privacy & Security. Scroll down to the message
-   about "Banger Saver" and click "Open Anyway". Enter your Mac password if
-   asked, then click "Open Anyway" again.
+   Open System Settings > Privacy & Security. Scroll down to the message
+   about "Banger Saver 1.2 Mac Installer" and click "Open Anyway". Enter
+   your Mac password if asked, then click "Open Anyway" again.
 
    On macOS 14 Sonoma or older you can do this instead: right-click
-   (or Control-click) Banger Saver in Applications > Open > Open.
+   (or Control-click) the installer > Open > Open.
 
-You only have to do this once.
+2. Click Continue, read and agree to the License Agreement, then click
+   Install and enter your Mac password. Banger Saver goes into your
+   Applications folder.
+
+3. Open Banger Saver (Applications, Launchpad, or Spotlight: Cmd+Space,
+   type "Banger").
+
+4. Banger Saver asks for your serial key. Copy it from your purchase email
+   (it looks like BSVR-XXXX-XXXX-XXXX-XXXX), click "Paste Key", then
+   click "Activate". Dashes, spaces and capitals don't matter.
+
+You only do this once per Mac. Banger Saver checks your key right on your
+Mac - no account or internet needed.
 
 If macOS asks "Banger Saver would like to access files in your Documents
 (or Desktop, or Downloads) folder", click Allow. That lets it read your
@@ -57,12 +65,12 @@ project and save the repaired copy next to it.
 
 4. Read the result:
 
-     "Fixed! Your banger is saved."   (green)
+     "Fixed! Your banger is saved."   (blue)
         A new file called  <your song>_fixed.als  is now in the same folder
         as your original. Click "Show Fixed File", then open it in Ableton.
         Because it's next to your original, all your samples are found.
 
-     "No problems found."              (green)
+     "No problems found."              (blue)
         Nothing was changed. If Ableton still won't open it, click
         "Show Backup" to find your newest backup.
 
@@ -172,5 +180,10 @@ Click "Check Another File" to start again.
  Does Ableton need to be closed?    No.
  Which Live versions?               Any version for track/list IDs. Note-ID
                                     checks apply to Live 11 and 12.
- Windows?                           Use "Banger Saver Windows.zip".
+ Windows?                           Use "Banger Saver 1.2 Setup.exe".
+ Uninstall?                         Drag Banger Saver from Applications to
+                                    the Trash. Your activation is kept for
+                                    next time.
+ Lost your key?                     It's in your purchase email from
+                                    Venus Fly. Still stuck? venusflydubz.com
  Bar numbers in the results?        They assume 4/4 time.

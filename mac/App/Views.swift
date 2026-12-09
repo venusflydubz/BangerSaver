@@ -322,6 +322,10 @@ struct ContentView: View {
         ZStack {
             Background()
             switch m.phase {
+            case .activate:
+                ActivateView()
+            case .activated:
+                ActivatedView()
             case .home:
                 HomeView()
             case .running:
@@ -392,7 +396,7 @@ struct HomeView: View {
                     .font(.system(size: 12.5))
                     .foregroundColor(Palette.steel)
                 Spacer()
-                Text("v1.1").font(.system(size: 12.5)).foregroundColor(Palette.steel)
+                Text("Activated  \u{00B7}  v\(appVersion)").font(.system(size: 12.5)).foregroundColor(Palette.steel)
             }
             .padding(.horizontal, 40)
             .padding(.bottom, 18)
@@ -788,5 +792,152 @@ func countLabel(_ status: String, _ n: Int) -> String {
     case "notals": return n == 1 ? "1 not a Live Set" : "\(n) not Live Sets"
     case "error": return n == 1 ? "1 error" : "\(n) errors"
     default: return "\(n) \(status)"
+    }
+}
+
+// MARK: Activation
+
+let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? ""
+
+struct ActivateView: View {
+    @EnvironmentObject var m: Model
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Header()
+            Text("Activate Banger Saver")
+                .font(.system(size: 27, weight: .semibold))
+                .foregroundColor(Palette.chrome)
+                .padding(.top, 12)
+            Text("Enter the serial key from your purchase email. You only need to do this once on this Mac.")
+                .font(.system(size: 14))
+                .foregroundColor(Palette.blueGrey)
+                .padding(.top, 6)
+            panel.padding(.top, 20)
+            if !m.pending.isEmpty {
+                Text("Your file will be checked as soon as you activate.")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Palette.amber)
+                    .padding(.top, 16)
+            }
+            HStack(spacing: 8) {
+                LockGlyph().stroke(Palette.steel, lineWidth: 1.4).frame(width: 10, height: 13)
+                Text("Your key is checked right here on your Mac - no account or internet needed.")
+                    .font(.system(size: 12.5))
+                    .foregroundColor(Palette.steel)
+            }
+            .padding(.top, m.pending.isEmpty ? 18 : 8)
+            Spacer(minLength: 0)
+            HStack {
+                Text("Need help? venusflydubz.com").font(.system(size: 12.5)).foregroundColor(Palette.steel)
+                Spacer()
+                Text("v\(appVersion)").font(.system(size: 12.5)).foregroundColor(Palette.steel)
+            }
+            .padding(.horizontal, 40)
+            .padding(.bottom, 18)
+        }
+        .frame(width: 880, height: 600)
+        .onAppear { DispatchQueue.main.async { focused = true } }
+    }
+
+    private var panel: some View {
+        let edge: Color = !m.keyError.isEmpty ? Palette.red : (focused ? Palette.ice : Palette.steel)
+        return ZStack {
+            PanelBG()
+            VStack(alignment: .leading, spacing: 0) {
+                Text(label("Serial key"))
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundColor(Palette.steel)
+                    .padding(.top, 30)
+                TextField("", text: $m.keyText, prompt: Text("BSVR-XXXX-XXXX-XXXX-XXXX").foregroundColor(Palette.gunmetal))
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 22, weight: .semibold, design: .monospaced))
+                    .foregroundColor(Palette.chrome)
+                    .multilineTextAlignment(.center)
+                    .disableAutocorrection(true)
+                    .focused($focused)
+                    .onSubmit { m.activate() }
+                    .onChange(of: m.keyText) { v in
+                        let up = v.uppercased()
+                        if up != v { m.keyText = up }
+                        if !m.keyError.isEmpty { m.keyError = "" }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(width: 500, height: 58)
+                    .background(Chamfer(cut: 8).fill(Color(hex: 0x14171C)))
+                    .overlay(Chamfer(cut: 8).stroke(edge, lineWidth: 1.5))
+                    .padding(.top, 10)
+                Group {
+                    if m.keyError.isEmpty {
+                        Text("Dashes, spaces and capitals don't matter.")
+                            .foregroundColor(Palette.steel)
+                            .frame(width: 500)
+                    } else {
+                        HStack(alignment: .top, spacing: 8) {
+                            StatusIcon(status: "bad", size: 16, solid: true)
+                            Text(m.keyError).foregroundColor(Palette.red)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(width: 500, alignment: .leading)
+                    }
+                }
+                .font(.system(size: 13))
+                .frame(height: 40, alignment: .top)
+                .padding(.top, 12)
+                HStack(spacing: 12) {
+                    Spacer()
+                    Button("Activate") { m.activate() }
+                        .buttonStyle(PrimaryButton(width: 196, height: 42))
+                        .keyboardShortcut(.defaultAction)
+                    Button("Paste Key") { m.pasteKey(); focused = true }
+                        .buttonStyle(SecondaryButton(width: 112, height: 42))
+                    Spacer()
+                }
+                .frame(width: 500)
+                .padding(.top, 8)
+                Spacer(minLength: 0)
+            }
+        }
+        .frame(width: 580, height: 250)
+    }
+}
+
+struct ActivatedView: View {
+    @EnvironmentObject var m: Model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Header()
+            ZStack {
+                PanelBG()
+                VStack(spacing: 0) {
+                    StatusIcon(status: "fixed", size: 80, solid: true).padding(.top, 36)
+                    Text("You're activated!")
+                        .font(.system(size: 27, weight: .semibold))
+                        .foregroundColor(Palette.chrome)
+                        .padding(.top, 18)
+                    Text("Thanks for buying Banger Saver. Your key is saved on this Mac, so you won't be asked again.")
+                        .font(.system(size: 14))
+                        .foregroundColor(Palette.blueGrey)
+                        .multilineTextAlignment(.center)
+                        .frame(width: 420)
+                        .padding(.top, 8)
+                    Text(m.maskedKey)
+                        .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                        .foregroundColor(Palette.steel)
+                        .padding(.top, 12)
+                    Button(m.pending.isEmpty ? "Start Saving Bangers" : "Check My File") { m.continueAfterActivation() }
+                        .buttonStyle(PrimaryButton(width: 236, height: 44))
+                        .keyboardShortcut(.defaultAction)
+                        .padding(.top, 18)
+                    Spacer(minLength: 0)
+                }
+            }
+            .frame(width: 500, height: 330)
+            .padding(.top, 14)
+            Spacer(minLength: 0)
+        }
+        .frame(width: 880, height: 600)
     }
 }
