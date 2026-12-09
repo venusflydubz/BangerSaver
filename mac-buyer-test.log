@@ -1,0 +1,60 @@
+== Machine
+ProductName:		macOS
+ProductVersion:		15.7.9
+BuildVersion:		24G830
+x86_64
+Intel(R) Core(TM) i7-8700B CPU @ 3.20GHz
+swift-driver version: 1.120.5 Apple Swift version 6.1.2 (swiftlang-6.1.2.1.2 clang-1700.0.13.5)
+go version go1.24.13 darwin/amd64
+
+== 1. Build from a clean copy of the source, with the Mac kit's script
+== 7/7 Zipping the app on its own
+
+DONE
+-rw-r--r--  1 runner  staff   7.1M Dec  9 04:54 /Users/runner/work/BangerSaver/BangerSaver/mac-test/kit/source/dist/Banger Saver 1.2 Mac Installer.pkg
+-rw-r--r--  1 runner  staff   6.8M Dec  9 04:54 /Users/runner/work/BangerSaver/BangerSaver/mac-test/kit/source/dist/Banger Saver 1.2 Mac.zip
+PASS: the kit's build script finished
+-rw-r--r--  1 runner  staff   7.1M Dec  9 04:54 /Users/runner/work/BangerSaver/BangerSaver/mac-test/kit/source/dist/Banger Saver 1.2 Mac Installer.pkg
+-rw-r--r--  1 runner  staff   6.8M Dec  9 04:54 /Users/runner/work/BangerSaver/BangerSaver/mac-test/kit/source/dist/Banger Saver 1.2 Mac.zip
+
+== 2. What a downloaded installer shows (Gatekeeper)
+  /Users/runner/work/BangerSaver/BangerSaver/mac-test/Downloaded.pkg: rejected
+  source=no usable signature
+screenshot: mt-1-gatekeeper.png
+scripts/mac-buyer-test.sh: line 55:  4200 Terminated: 15          open "$OUT/Downloaded.pkg"
+
+== 3. The installer's pages
+screenshot: mt-2-installer-welcome.png
+PASS: the installer opens
+screenshot: mt-3-installer-license.png
+screenshot: mt-4-installer-agree.png
+screenshot: mt-5-installer-install.png
+
+== 4. Install, then first launch of the real (release) app
+  installer: Package name is Banger Saver 1.2
+  installer: Installing at base path /
+  installer: The install was successful.
+PASS: installed to /Applications/Banger Saver.app
+PASS: installed app isn't quarantined (no second warning)
+PASS: app runs on Apple silicon and Intel
+PASS: the release app refuses the test-only key
+screenshot: mt-6-first-launch.png
+PASS: the installed app opens
+screenshot: mt-7-wrong-key.png
+PASS: a wrong key is refused
+
+== 5. Test copy (test-only key): paste with Cmd+V
+/Users/runner/work/BangerSaver/BangerSaver/mac-test/testapp/Banger Saver.app: replacing existing signature
+screenshot: mt-8-pasted.png
+screenshot: mt-9-activated.png
+PASS: pasting the key (Cmd+V) and pressing Return activates
+
+== 6. Fix a project, check a folder, reopen
+screenshot: mt-10-fixed.png
+PASS: Song.als fixed (Song_fixed.als made)
+screenshot: mt-11-folder.png
+PASS: a whole folder checked
+screenshot: mt-12-reopened.png
+PASS: reopening keeps the activation
+
+ALL MAC BUYER TESTS PASSED
