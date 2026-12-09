@@ -43,6 +43,11 @@ if out="$(type_keys "bsvr-zzzz-zzzz-zzzz-zzzz")"; then
   sleep 1.5
   shot mac-0b-wrong-key.png
   [ ! -f "$LIC" ] && pass "a wrong key is refused" || bad "a wrong key activated the app"
+  if ui="$(osascript -e 'tell application "System Events" to tell process "Banger Saver" to get value of every static text of entire contents of window 1' 2>&1)"; then
+    echo "$ui" | grep -q "isn't valid" && pass "shows the wrong-key message" || bad "no wrong-key message on screen"
+  else
+    echo "NOTE: couldn't read the window's text ($ui)"
+  fi
   osascript -e 'tell application "System Events" to keystroke "a" using command down' 2>/dev/null
   type_keys "$KEY" >/dev/null
   for i in $(seq 1 20); do [ -f "$LIC" ] && break; sleep 0.25; done

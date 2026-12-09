@@ -72,6 +72,7 @@ final class Model: ObservableObject {
     // Serial key activation
     @Published var keyText = ""
     @Published var keyError = ""
+    var keyErrorFor = ""                 // the key the error is about
     @Published var maskedKey = ""
     @Published var pending: [URL] = []   // files dropped before activating
     private var locked = false
@@ -403,6 +404,7 @@ final class Model: ObservableObject {
 
     func activate() {
         keyText = keyText.uppercased()
+        keyErrorFor = keyText
         let key = keyText.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.isEmpty {
             keyError = "Type or paste your serial key first."

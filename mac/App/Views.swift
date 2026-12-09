@@ -861,7 +861,7 @@ struct ActivateView: View {
                     .onChange(of: m.keyText) { v in
                         let up = v.uppercased()
                         if up != v { m.keyText = up }
-                        if !m.keyError.isEmpty { m.keyError = "" }
+                        if !m.keyError.isEmpty && up != m.keyErrorFor { m.keyError = "" } // cleared once they edit the key
                     }
                     .padding(.horizontal, 16)
                     .frame(width: 500, height: 58)
