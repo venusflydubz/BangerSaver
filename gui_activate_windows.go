@@ -220,7 +220,7 @@ func (a *guiApp) drawActivate(c *canvas) {
 	c.text("Enter the serial key from your purchase email. You only need to do this once on this computer.",
 		a.fBody, colBlueGrey, 0, 146, winW, 22, textOpts{align: alignCenter})
 
-	a.panel(c, 150, 190, winW-300, 250)
+	a.panel(c, 150, 190, winW-300, 262)
 	c.text(label("Serial key"), a.fSmallB, colSteel, fieldX, 232, 200, 20, textOpts{})
 
 	// The key field (the real text box sits inside it)
@@ -245,22 +245,24 @@ func (a *guiApp) drawActivate(c *canvas) {
 	} else {
 		c.text("Dashes, spaces and capitals don't matter.", a.fSmall, colSteel, fieldX, fieldY+fieldH+12, fieldW, 20, textOpts{align: alignCenter})
 	}
-	by := float32(372)
+	by := float32(384)
 	a.btn(c, "activate", "Activate", "primary", winW/2-160, by, 196, 42)
 	a.btn(c, "paste", "Paste Key", "secondary", winW/2+48, by, 112, 42)
 
 	// Notes under the panel
-	y := float32(462)
+	y := float32(474)
 	if len(a.act.pending) > 0 {
 		c.text("Your file will be checked as soon as you activate.", a.fSmallB, colAmber, 0, y, winW, 20, textOpts{align: alignCenter})
 		y += 26
 	}
 	lp := pen(colSteel, 1.4)
-	lx := float32(winW/2 - 196)
+	note := "Your key is checked right here on your computer - no account or internet needed."
+	nw, _ := c.measure(note, a.fSmall, winW)
+	lx := (winW - nw - 18) / 2
 	c.strokeChamfer(lx, y+6, 10, 8, 2, lp)
 	c.arc(lx+5, y+6, 3.2, 180, 180, lp)
 	delPen(lp)
-	c.text("Your key is checked right here on your computer - no account or internet needed.", a.fSmall, colSteel, lx+18, y, 420, 20, textOpts{})
+	c.text(note, a.fSmall, colSteel, lx+18, y, nw+8, 20, textOpts{})
 
 	fy := float32(winH - 34)
 	c.text(activateHelpLine, a.fSmall, colSteel, 40, fy-2, 400, 20, textOpts{})

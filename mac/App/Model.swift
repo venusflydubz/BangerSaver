@@ -402,6 +402,7 @@ final class Model: ObservableObject {
     }
 
     func activate() {
+        keyText = keyText.uppercased()
         let key = keyText.trimmingCharacters(in: .whitespacesAndNewlines)
         if key.isEmpty {
             keyError = "Type or paste your serial key first."
