@@ -1,0 +1,17 @@
+Banger Saver - Windows window test
+screenshot: win-0a-activate.png
+PASS: double-click opens the Banger Saver window
+screenshot: win-0b-wrong-key.png
+PASS: a wrong key is refused
+screenshot: win-0c-activated.png
+PASS: typing the key and pressing Enter activates Banger Saver
+screenshot: win-1-home.png
+screenshot: win-2-picker.png
+PASS: Ctrl+O / Choose File opens the file picker
+screenshot: win-3-result.png
+PASS: the window fixed Song.als (Song_fixed.als created)
+PASS: the window stays open on the result
+screenshot: win-4-running.png
+screenshot: win-5-list.png
+PASS: checking a whole folder works (Dup Track_fixed.als created)
+ALL WINDOWS WINDOW TESTS PASSED

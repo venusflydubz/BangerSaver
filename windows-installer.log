@@ -1,0 +1,35 @@
+Banger Saver - Windows installer test
+== Installer file
+  Banger Saver / Venus Fly / Banger Saver 1.2 Setup
+PASS: installer says it's from Venus Fly
+  size: 3.2 MB
+== Silent install
+PASS: installer finished (exit 0)
+PASS: Banger Saver.exe is in Program Files\Venus Fly\Banger Saver
+PASS: how-to guide installed
+PASS: license agreement installed
+PASS: uninstaller installed
+PASS: Start menu shortcut
+PASS: desktop shortcut
+PASS: listed in Settings > Apps as Banger Saver 1.2 by Venus Fly
+  right-click command: "C:\Program Files\Venus Fly\Banger Saver\Banger Saver.exe" "%1"
+PASS: right-click .als > Fix with Banger Saver
+PASS: installed app is version 1.2 (1.2.0.0)
+== The installed app is the real (release) build
+  --license: {"ok":true,"activated":false}
+PASS: starts out not activated
+  --activate (test-only key): {"ok":false,"activated":false,"error":"That key isn't valid. Check it against your purchase email - every letter and number counts."}
+PASS: the automated-test key does NOT work in the release build
+== Open the installed app (activation screen)
+screenshot: win-6-installed.png
+PASS: installed app opens
+== Install again over the top (update)
+PASS: reinstalling over an existing copy works
+== Silent uninstall
+PASS: app removed
+PASS: install folder removed
+PASS: Start menu folder removed
+PASS: desktop shortcut removed
+PASS: removed from Settings > Apps
+PASS: right-click menu entry removed
+ALL WINDOWS INSTALLER TESTS PASSED
